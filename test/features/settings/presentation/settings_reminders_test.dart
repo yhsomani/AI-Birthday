@@ -68,7 +68,7 @@ void main() {
     expect(remindersSwitch, findsOneWidget);
 
     // Tapping the ExpansionTile header toggles to collapsed
-    final headerFinder = find.text('Reminders');
+    final headerFinder = find.widgetWithText(ExpansionTile, 'Reminders');
     await tester.tap(headerFinder);
     await tester.pumpAndSettle();
 
@@ -94,7 +94,7 @@ void main() {
   ) async {
     await pumpSettings(tester);
 
-    expect(find.text('Reminders'), findsOneWidget);
+    expect(find.text('Reminders'), findsNWidgets(2));
     expect(find.text('AI provider'), findsOneWidget);
     expect(find.text('7 days before'), findsNothing);
   });
