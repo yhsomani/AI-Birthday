@@ -1177,7 +1177,7 @@ class _MessageStudioScreenState extends ConsumerState<MessageStudioScreen>
           children: [
             const Row(
               children: [
-                Icon(Icons.auto_awesome, color: AppColors.accentAmber),
+                Icon(Icons.auto_awesome, color: context.colors.accent),
                 SizedBox(width: 8),
                 Text(
                   'Select a Variation',
@@ -1361,7 +1361,7 @@ class _MessageStudioScreenState extends ConsumerState<MessageStudioScreen>
             children: [
               Icon(
                 wasLaunched ? Icons.mark_chat_read_outlined : Icons.open_in_new,
-                color: AppColors.accentForest,
+                color: context.colors.success,
               ),
               const SizedBox(width: 8),
               Text('$channelName Handoff'),
@@ -1978,7 +1978,7 @@ class _MessageStudioScreenState extends ConsumerState<MessageStudioScreen>
                           icon: const Icon(Icons.chat),
                           label: const Text('Send on WhatsApp'),
                           style: FilledButton.styleFrom(
-                            backgroundColor: AppColors.whatsappGreen,
+                            backgroundColor: context.colors.whatsappGreen,
                             foregroundColor: Colors.white,
                           ),
                         ),
