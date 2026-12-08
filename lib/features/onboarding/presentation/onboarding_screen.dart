@@ -161,9 +161,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                           Expanded(
                             child: Text(
                               'Birthday Autopilot',
-                              style: Theme.of(context)
-                                  .textTheme
-                                  .titleMedium
+                              style: Theme.of(context).textTheme.titleMedium
                                   ?.copyWith(
                                     fontFamily: AppTypography.displayFont,
                                     fontWeight: FontWeight.w700,
