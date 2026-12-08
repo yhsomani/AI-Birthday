@@ -495,7 +495,8 @@ class DriftJobsRepository implements JobsRepository {
       nextRetryAt: const drift.Value(null),
       errorCode: const drift.Value('interrupted'),
       errorMessage: const drift.Value(
-        'This task was interrupted and used all of its attempts. Please try again.',
+        'This task was interrupted and used all of its '
+        'attempts. Please try again.',
       ),
     );
   }
