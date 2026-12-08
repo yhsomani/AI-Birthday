@@ -318,8 +318,7 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
     return Semantics(
       label: people == null || people.isEmpty
           ? '$dateLabel${isToday ? ', today' : ''}'
-          : '$dateLabel${isToday ? ', today' : ''}, '
-                '${people.length} birthday${people.length == 1 ? '' : 's'}',
+          : '$dateLabel${isToday ? ', today' : ''}, ${people.length} birthday${people.length == 1 ? '' : 's'}',
       button: people != null,
       child: InkWell(
         borderRadius: BorderRadius.circular(8),
