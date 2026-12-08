@@ -86,10 +86,10 @@ void main() {
         );
 
         // Still celebrated in the today section...
-        expect(find.text("TODAY'S BIRTHDAYS"), findsOneWidget);
+        expect(find.text("Today's Birthdays"), findsOneWidget);
         expect(find.text('Asha'), findsOneWidget);
         // ...but never re-sent: excluded from Action Needed, no send CTA.
-        expect(find.text('ACTION NEEDED'), findsNothing);
+        expect(find.text('Action Needed'), findsNothing);
         expect(find.text('Review & Send'), findsNothing);
         expect(find.text('Draft Greeting'), findsNothing);
         expect(find.text('Confirm Sent'), findsNothing);
@@ -105,7 +105,7 @@ void main() {
           birthdays: [buildBirthday(BirthdayStatus.handedOff)],
         );
 
-        expect(find.text('ACTION NEEDED'), findsOneWidget);
+        expect(find.text('Action Needed'), findsOneWidget);
         // The hand-off is still open (not completed): chip + confirm action.
         expect(find.text('Handed Off'), findsOneWidget);
         expect(find.text('Confirm Sent'), findsOneWidget);
@@ -127,7 +127,7 @@ void main() {
 
         // An unconfirmed hand-off must not vanish after the birthday day
         // passes: it remains actionable inside the 1-7d window (audit 03 AC2).
-        expect(find.text('ACTION NEEDED'), findsOneWidget);
+        expect(find.text('Action Needed'), findsOneWidget);
         expect(find.text('Confirm Sent'), findsOneWidget);
       },
     );

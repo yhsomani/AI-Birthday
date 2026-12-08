@@ -95,7 +95,7 @@ void main() {
       await pumpSettings(tester);
 
       expect(find.text('Personal Gemini API Key'), findsOneWidget);
-      expect(find.text('AI-Birthday'), findsOneWidget);
+      expect(find.text('Birthday Autopilot'), findsOneWidget);
       expect(find.text('AI-Birthday • v1.0.0'), findsNothing);
       final keyField = tester.widget<TextField>(
         find.widgetWithText(TextField, 'Paste your Gemini API key'),

@@ -93,7 +93,7 @@ void main() {
       await tester.pumpAndSettle();
 
       // Verify app title in AppBar
-      expect(find.text('AI-Birthday'), findsWidgets);
+      expect(find.text('Birthday Autopilot'), findsWidgets);
 
       // Verify system theme enforcement
       final materialApp = tester.widget<MaterialApp>(find.byType(MaterialApp));

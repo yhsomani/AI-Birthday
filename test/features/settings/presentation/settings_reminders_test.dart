@@ -56,8 +56,7 @@ void main() {
     await pumpSettings(tester);
 
     // Header is rendered
-    expect(find.text('REMINDERS'), findsOneWidget);
-    expect(find.text('Reminders'), findsOneWidget);
+    expect(find.text('Reminders'), findsNWidgets(2));
     expect(find.byIcon(Icons.notifications_outlined), findsWidgets);
 
     // Initial state: starts expanded when reminders are not configured yet,
@@ -95,8 +94,8 @@ void main() {
   ) async {
     await pumpSettings(tester);
 
-    expect(find.text('REMINDERS'), findsOneWidget);
-    expect(find.text('AI PROVIDER'), findsOneWidget);
+    expect(find.text('Reminders'), findsOneWidget);
+    expect(find.text('AI provider'), findsOneWidget);
     expect(find.text('7 days before'), findsNothing);
   });
 
