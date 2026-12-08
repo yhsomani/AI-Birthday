@@ -130,36 +130,36 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
       ),
       body: AppResponsiveContainer(
         child: peopleAsync.when(
-        loading: () => const Center(child: CircularProgressIndicator()),
-        error: (error, stackTrace) => EmptyState(
-          icon: Icons.cloud_off_outlined,
-          title: 'Could not load birthdays',
-          message: 'Your saved birthdays have not been deleted.',
-          action: TextButton.icon(
-            onPressed: () => ref.invalidate(personListProvider),
-            icon: const Icon(Icons.refresh),
-            label: const Text('Try again'),
+          loading: () => const Center(child: CircularProgressIndicator()),
+          error: (error, stackTrace) => EmptyState(
+            icon: Icons.cloud_off_outlined,
+            title: 'Could not load birthdays',
+            message: 'Your saved birthdays have not been deleted.',
+            action: TextButton.icon(
+              onPressed: () => ref.invalidate(personListProvider),
+              icon: const Icon(Icons.refresh),
+              label: const Text('Try again'),
+            ),
           ),
-        ),
-        data: (people) {
-          if (people.isEmpty) {
-            return EmptyState(
-              icon: Icons.calendar_month_outlined,
-              title: 'No birthdays yet',
-              message:
-                  'Add a birthday contact and their special day will appear on the calendar.',
-              action: FilledButton.icon(
-                onPressed: () {
-                  HapticFeedback.lightImpact();
-                  context.push('/people/add');
-                },
-                icon: const Icon(Icons.add),
-                label: const Text('Add Birthday Contact'),
-              ),
-            );
-          }
-          return _monthGrid(context, people);
-        },
+          data: (people) {
+            if (people.isEmpty) {
+              return EmptyState(
+                icon: Icons.calendar_month_outlined,
+                title: 'No birthdays yet',
+                message:
+                    'Add a birthday contact and their special day will appear on the calendar.',
+                action: FilledButton.icon(
+                  onPressed: () {
+                    HapticFeedback.lightImpact();
+                    context.push('/people/add');
+                  },
+                  icon: const Icon(Icons.add),
+                  label: const Text('Add Birthday Contact'),
+                ),
+              );
+            }
+            return _monthGrid(context, people);
+          },
         ),
       ),
     );
