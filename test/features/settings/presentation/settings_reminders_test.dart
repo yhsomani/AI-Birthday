@@ -56,7 +56,7 @@ void main() {
     await pumpSettings(tester);
 
     // Header is rendered
-    expect(find.text('REMINDERS'), findsOneWidget);
+    expect(find.text('Reminders'), findsOneWidget);
     expect(find.text('Reminders'), findsOneWidget);
     expect(find.byIcon(Icons.notifications_outlined), findsWidgets);
 
@@ -95,8 +95,8 @@ void main() {
   ) async {
     await pumpSettings(tester);
 
-    expect(find.text('REMINDERS'), findsOneWidget);
-    expect(find.text('AI PROVIDER'), findsOneWidget);
+    expect(find.text('Reminders'), findsOneWidget);
+    expect(find.text('AI Provider'), findsOneWidget);
     expect(find.text('7 days before'), findsNothing);
   });
 
