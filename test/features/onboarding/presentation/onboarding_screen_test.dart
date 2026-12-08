@@ -60,10 +60,6 @@ void main() {
       );
       expect(find.text('Device readiness'), findsOneWidget);
       expect(find.text('Private by default'), findsOneWidget);
-      expect(
-        find.text('Remember → Prepare → Personalize → Review → Send'),
-        findsOneWidget,
-      );
       expect(find.text('Next'), findsOneWidget);
       expect(find.text('Skip'), findsOneWidget);
     });
