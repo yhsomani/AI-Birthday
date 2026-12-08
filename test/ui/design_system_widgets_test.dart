@@ -69,6 +69,24 @@ void main() {
     expect(tapped, isTrue);
   });
 
+  testWidgets('EditorialCard matches the 16dp prototype surface', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      host(const EditorialCard(child: Text('Prototype surface'))),
+    );
+
+    final material = tester.widget<Material>(
+      find.descendant(
+        of: find.byType(EditorialCard),
+        matching: find.byType(Material),
+      ),
+    );
+    final shape = material.shape! as RoundedRectangleBorder;
+    expect(shape.borderRadius, AppRadius.roundedLg);
+    expect(shape.side, BorderSide(color: AppPalette.light.border, width: 1));
+  });
+
   testWidgets('EditorialEmptyState renders cleanly at 320x568', (tester) async {
     tester.view.physicalSize = const Size(320, 568);
     tester.view.devicePixelRatio = 1.0;
