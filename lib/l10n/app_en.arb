@@ -1,6 +1,6 @@
 {
   "@@locale": "en",
-  "appTitle": "AI-Birthday",
+  "appTitle": "Birthday Autopilot",
   "@appTitle": { "description": "Application title" },
   "navToday": "Today",
   "@navToday": { "description": "Bottom navigation destination: today's birthday overview" },
