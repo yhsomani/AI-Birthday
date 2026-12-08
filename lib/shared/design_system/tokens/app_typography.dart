@@ -2,121 +2,43 @@ import 'package:flutter/material.dart';
 
 import 'app_palette.dart';
 
-/// Bundled typography hierarchy for "Editorial Warmth".
-///
-/// Uses local bundled fonts (`BricolageGrotesque` display/headings and `Outfit`
-/// body/labels) — zero network font fetching.
+/// Bundled typography system. Uses the local font files shipped in assets.
 abstract final class AppTypography {
   static const String displayFont = 'BricolageGrotesque';
   static const String bodyFont = 'Outfit';
 
   static TextTheme buildTextTheme(Brightness brightness) {
-    final isDark = brightness == Brightness.dark;
-    final palette = isDark ? AppPalette.dark : AppPalette.light;
-    final baseTextTheme =
-        (isDark ? ThemeData.dark() : ThemeData.light()).textTheme;
+    final palette = brightness == Brightness.dark ? AppPalette.dark : AppPalette.light;
+    final base = (brightness == Brightness.dark ? ThemeData.dark() : ThemeData.light()).textTheme;
 
-    TextStyle displayStyle(
-      TextStyle? base, {
-      double? fontSize,
-      double? heightRatio,
-      double letterSpacing = -0.5,
-      FontWeight fontWeight = FontWeight.w700,
-    }) => (base ?? const TextStyle()).copyWith(
-      fontFamily: displayFont,
-      fontWeight: fontWeight,
-      fontSize: fontSize,
-      height: heightRatio,
-      letterSpacing: letterSpacing,
-      color: palette.textPrimary,
-    );
-
-    TextStyle bodyStyle(
-      TextStyle? base, {
-      double? fontSize,
-      double? heightRatio,
-      double letterSpacing = 0.0,
-      FontWeight fontWeight = FontWeight.w400,
-      Color? color,
-    }) => (base ?? const TextStyle()).copyWith(
-      fontFamily: bodyFont,
-      fontWeight: fontWeight,
-      fontSize: fontSize,
-      height: heightRatio,
-      letterSpacing: letterSpacing,
-      color: color ?? palette.textPrimary,
-    );
-
-    return baseTextTheme
-        .apply(
-          fontFamily: bodyFont,
-          bodyColor: palette.textPrimary,
-          displayColor: palette.textPrimary,
-        )
-        .copyWith(
-          displayLarge: displayStyle(
-            baseTextTheme.displayLarge,
-            fontSize: 32,
-            heightRatio: 40 / 32,
-            letterSpacing: -0.5,
-          ),
-          displayMedium: displayStyle(baseTextTheme.displayMedium),
-          displaySmall: displayStyle(baseTextTheme.displaySmall),
-          headlineLarge: displayStyle(
-            baseTextTheme.headlineLarge,
-            fontSize: 32,
-            heightRatio: 40 / 32,
-            letterSpacing: -0.5,
-          ),
-          headlineMedium: displayStyle(
-            baseTextTheme.headlineMedium,
-            fontSize: 24,
-            heightRatio: 32 / 24,
-            letterSpacing: -0.3,
-          ),
-          headlineSmall: displayStyle(
-            baseTextTheme.headlineSmall,
-            fontSize: 20,
-            heightRatio: 28 / 20,
-            letterSpacing: -0.2,
-          ),
-          titleLarge: displayStyle(
-            baseTextTheme.titleLarge,
-            fontSize: 18,
-            heightRatio: 24 / 18,
-            letterSpacing: 0.0,
-          ),
-          titleMedium: bodyStyle(
-            baseTextTheme.titleMedium,
-            fontSize: 16,
-            heightRatio: 22 / 16,
-            letterSpacing: 0.1,
-            fontWeight: FontWeight.w600,
-          ),
-          bodyLarge: bodyStyle(
-            baseTextTheme.bodyLarge,
-            fontSize: 16,
-            heightRatio: 24 / 16,
-          ),
-          bodyMedium: bodyStyle(
-            baseTextTheme.bodyMedium,
-            fontSize: 14,
-            heightRatio: 20 / 14,
-          ),
-          labelMedium: bodyStyle(
-            baseTextTheme.labelMedium,
-            fontSize: 12,
-            heightRatio: 16 / 12,
-            letterSpacing: 0.5,
-            fontWeight: FontWeight.w600,
-          ),
-          labelSmall: bodyStyle(
-            baseTextTheme.labelSmall,
-            fontSize: 11,
-            heightRatio: 14 / 11,
-            letterSpacing: 0.4,
-            fontWeight: FontWeight.w500,
-          ),
+    TextStyle display(TextStyle? style, {double? size, double? height, double spacing = -0.25}) =>
+        (style ?? const TextStyle()).copyWith(
+          fontFamily: displayFont, fontWeight: FontWeight.w700,
+          fontSize: size, height: height, letterSpacing: spacing,
+          color: palette.textPrimary,
         );
+    TextStyle body(TextStyle? style, {double? size, double? height, FontWeight weight = FontWeight.w400, Color? color}) =>
+        (style ?? const TextStyle()).copyWith(
+          fontFamily: bodyFont, fontWeight: weight, fontSize: size,
+          height: height, color: color ?? palette.textPrimary,
+        );
+
+    return base.apply(fontFamily: bodyFont, bodyColor: palette.textPrimary, displayColor: palette.textPrimary).copyWith(
+      displayLarge: display(base.displayLarge, size: 32, height: 40 / 32),
+      displayMedium: display(base.displayMedium, size: 30, height: 36 / 30),
+      displaySmall: display(base.displaySmall, size: 28, height: 36 / 28),
+      headlineLarge: display(base.headlineLarge, size: 30, height: 36 / 30),
+      headlineMedium: display(base.headlineMedium, size: 24, height: 32 / 24),
+      headlineSmall: display(base.headlineSmall, size: 20, height: 28 / 20),
+      titleLarge: display(base.titleLarge, size: 18, height: 24 / 18, spacing: 0),
+      titleMedium: body(base.titleMedium, size: 16, height: 22 / 16, weight: FontWeight.w600),
+      titleSmall: body(base.titleSmall, size: 14, height: 20 / 14, weight: FontWeight.w600),
+      bodyLarge: body(base.bodyLarge, size: 16, height: 24 / 16),
+      bodyMedium: body(base.bodyMedium, size: 14, height: 20 / 14),
+      bodySmall: body(base.bodySmall, size: 12, height: 18 / 12, color: palette.textSecondary),
+      labelLarge: body(base.labelLarge, size: 14, height: 20 / 14, weight: FontWeight.w600),
+      labelMedium: body(base.labelMedium, size: 12, height: 16 / 12, weight: FontWeight.w600),
+      labelSmall: body(base.labelSmall, size: 11, height: 14 / 11, weight: FontWeight.w500),
+    );
   }
 }
