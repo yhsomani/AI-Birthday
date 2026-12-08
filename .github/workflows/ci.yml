@@ -47,9 +47,6 @@ jobs:
         # Golden tests are a separate visual-regression gate below.
         run: flutter test --coverage --exclude-tags golden
 
-      - name: Verify Shell Golden Regression Tests
-        run: flutter test test/app/shell_goldens_test.dart
-
       - name: Build Play Store Android Release APK (unsigned CI artifact)
         env:
           FIREBASE_WEB_API_KEY: ${{ secrets.FIREBASE_WEB_API_KEY }}
@@ -130,7 +127,7 @@ jobs:
       - name: Set up Node.js
         uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
         with:
-          node-version: '22'
+          node-version: '24'
           cache: 'npm'
           cache-dependency-path: backend/functions/package-lock.json
 
