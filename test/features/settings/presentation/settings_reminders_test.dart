@@ -68,7 +68,7 @@ void main() {
     expect(remindersSwitch, findsOneWidget);
 
     // Tapping the ExpansionTile header toggles to collapsed
-    final headerFinder = find.widgetWithText(ExpansionTile, 'Reminders');
+    final headerFinder = find.text('Reminders').last;
     await tester.tap(headerFinder);
     await tester.pumpAndSettle();
 
