@@ -188,9 +188,8 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                       children: [
                         Text(
                           l10n.commonErrorTitle,
-                          style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                            color: palette.onWarningContainer,
-                          ),
+                          style: Theme.of(context).textTheme.bodyMedium
+                              ?.copyWith(color: palette.onWarningContainer),
                         ),
                         TextButton(
                           onPressed: _continueBypassingSave,
