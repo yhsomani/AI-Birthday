@@ -475,7 +475,7 @@ class _PeopleScreenState extends ConsumerState<PeopleScreen> {
           icon: const Icon(
             Icons.contact_phone_outlined,
             size: 36,
-            color: AppColors.primaryTerracotta,
+            color: context.colors.onPrimaryContainer,
           ),
           title: const Text('Import Birthdays from Phone'),
           content: const Text(
@@ -889,10 +889,10 @@ class _PeopleScreenState extends ConsumerState<PeopleScreen> {
                                 ),
                                 leading: CircleAvatar(
                                   backgroundColor: (next?.isToday ?? false)
-                                      ? AppColors.primaryTerracottaContainer
+                                      ? context.colors.primaryContainer
                                       : null,
                                   foregroundColor: (next?.isToday ?? false)
-                                      ? AppColors.primaryTerracotta
+                                      ? context.colors.onPrimaryContainer
                                       : null,
                                   child: Text(
                                     person.name.isNotEmpty
@@ -1053,8 +1053,8 @@ class _PeopleScreenState extends ConsumerState<PeopleScreen> {
           children: [
             CircleAvatar(
               radius: 24,
-              backgroundColor: AppColors.primaryTerracottaContainer,
-              foregroundColor: AppColors.primaryTerracotta,
+              backgroundColor: context.colors.primaryContainer,
+              foregroundColor: context.colors.onPrimaryContainer,
               child: Text(
                 person.name.isNotEmpty ? person.name[0].toUpperCase() : '?',
                 style: const TextStyle(
@@ -1126,7 +1126,7 @@ class _PeopleScreenState extends ConsumerState<PeopleScreen> {
                   const Icon(
                     Icons.check_circle_outline,
                     size: 16,
-                    color: AppColors.accentForest,
+                    color: context.colors.success,
                   ),
                   const SizedBox(width: 8),
                   Expanded(child: Text(f)),
