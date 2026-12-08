@@ -163,7 +163,9 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                       child: Text(l10n.onboardingSkip),
                     )
                   else
-                    _stepBadge(context, _currentPage + 1),
+                    ExcludeSemantics(
+                      child: _stepBadge(context, _currentPage + 1),
+                    ),
                 ],
               ),
             ),
@@ -214,7 +216,10 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
             Padding(
               padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
               child: AppResponsiveContainer(
-                child: Row(
+                child: Wrap(
+                  alignment: WrapAlignment.spaceBetween,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  runSpacing: 12,
                   children: [
                     Semantics(
                       label: l10n.onboardingPageIndicatorSemantics(
@@ -223,6 +228,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                       ),
                       child: ExcludeSemantics(
                         child: Row(
+                          mainAxisSize: MainAxisSize.min,
                           children: List.generate(
                             _totalPages,
                             (index) => AnimatedContainer(
@@ -243,7 +249,6 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                         ),
                       ),
                     ),
-                    const Spacer(),
                     FilledButton.icon(
                       onPressed: () => _nextPage(disableAnimations),
                       icon: Icon(
