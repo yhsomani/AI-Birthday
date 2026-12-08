@@ -1175,11 +1175,11 @@ class _MessageStudioScreenState extends ConsumerState<MessageStudioScreen>
         ),
         builder: (ctx) => AppBottomSheet(
           children: [
-            const Row(
+            Row(
               children: [
                 Icon(Icons.auto_awesome, color: context.colors.accent),
-                SizedBox(width: 8),
-                Text(
+                const SizedBox(width: 8),
+                const Text(
                   'Select a Variation',
                   style: TextStyle(fontWeight: FontWeight.bold, fontSize: 18),
                 ),
