@@ -279,9 +279,9 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
         child: Text(
           'Step $step of $_totalPages',
-          style: Theme.of(context).textTheme.labelSmall?.copyWith(
-            color: palette.textSecondary,
-          ),
+          style: Theme.of(
+            context,
+          ).textTheme.labelSmall?.copyWith(color: palette.textSecondary),
         ),
       ),
     );
