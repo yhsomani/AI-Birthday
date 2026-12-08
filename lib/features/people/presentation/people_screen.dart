@@ -472,7 +472,7 @@ class _PeopleScreenState extends ConsumerState<PeopleScreen> {
       final proceed = await showDialog<bool>(
         context: context,
         builder: (dialogCtx) => AlertDialog(
-          icon: const Icon(
+          icon: Icon(
             Icons.contact_phone_outlined,
             size: 36,
             color: context.colors.onPrimaryContainer,
@@ -1123,7 +1123,7 @@ class _PeopleScreenState extends ConsumerState<PeopleScreen> {
               padding: const EdgeInsets.symmetric(vertical: 2),
               child: Row(
                 children: [
-                  const Icon(
+                  Icon(
                     Icons.check_circle_outline,
                     size: 16,
                     color: context.colors.success,
