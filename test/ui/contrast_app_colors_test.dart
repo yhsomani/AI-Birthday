@@ -94,7 +94,7 @@ void main() {
                           .widget<Container>(
                             find.descendant(
                               of: find.byType(CountdownChip),
-                              matching: find.byType(DecoratedBox),
+                              matching: find.byType(Container),
                             ),
                           )
                           .decoration!
@@ -146,15 +146,15 @@ void main() {
         final fg = tester.widget<Text>(find.text('3')).style!.color!;
         final fill =
             (tester
-                        .widget<Container>(
+                        .widget<DecoratedBox>(
                           find
                               .ancestor(
                                 of: find.text('3'),
-                                matching: find.byType(Container),
+                                matching: find.byType(DecoratedBox),
                               )
                               .first,
                         )
-                        .decoration!
+                        .decoration
                     as BoxDecoration)
                 .color!;
         for (final surface in _surfaces(brightness)) {
