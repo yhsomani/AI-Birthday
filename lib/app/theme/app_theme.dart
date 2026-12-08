@@ -56,7 +56,8 @@ class AppTheme {
         backgroundColor: palette.background,
         foregroundColor: palette.textPrimary,
         elevation: 0,
-        scrolledUnderElevation: 1,
+        scrolledUnderElevation: 0,
+      surfaceTintColor: Colors.transparent,
         centerTitle: false,
         titleTextStyle: textTheme.titleLarge?.copyWith(
           fontFamily: displayFont,
@@ -68,7 +69,7 @@ class AppTheme {
         elevation: 0,
         shadowColor: palette.shadow.withValues(alpha: 0.06),
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(AppRadius.md),
+          borderRadius: BorderRadius.circular(AppRadius.lg),
           side: BorderSide(color: palette.border, width: 1),
         ),
         margin: EdgeInsets.zero,
@@ -130,7 +131,7 @@ class AppTheme {
             vertical: AppSpace.md,
           ),
           shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(AppRadius.sm),
+            borderRadius: BorderRadius.circular(AppRadius.md),
           ),
           textStyle: const TextStyle(fontWeight: FontWeight.w600, fontSize: 14),
         ),
@@ -220,6 +221,18 @@ class AppTheme {
         unselectedLabelTextStyle: textTheme.labelMedium?.copyWith(
           fontWeight: FontWeight.w500,
           color: palette.textSecondary,
+        ),
+      ),
+      bottomSheetTheme: BottomSheetThemeData(
+        backgroundColor: palette.surface,
+        surfaceTintColor: Colors.transparent,
+        modalBackgroundColor: palette.surface,
+        showDragHandle: true,
+        dragHandleColor: palette.border,
+        shape: const RoundedRectangleBorder(
+          borderRadius: BorderRadius.vertical(
+            top: Radius.circular(AppRadius.xl),
+          ),
         ),
       ),
       dividerTheme: DividerThemeData(
