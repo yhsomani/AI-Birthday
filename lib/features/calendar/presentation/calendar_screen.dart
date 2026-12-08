@@ -100,8 +100,8 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
               context.push('/message-studio/person/${person.id}');
             },
             leading: CircleAvatar(
-              backgroundColor: AppColors.primaryTerracottaContainer,
-              foregroundColor: AppColors.primaryTerracotta,
+              backgroundColor: context.colors.primaryContainer,
+              foregroundColor: context.colors.onPrimaryContainer,
               child: Text(_initials(person.name)),
             ),
             title: Text(
