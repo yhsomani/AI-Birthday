@@ -201,7 +201,7 @@ class HistoryScreen extends ConsumerWidget {
                     side: BorderSide(
                       color: Theme.of(context).colorScheme.outlineVariant,
                     ),
-                    borderRadius: AppRadius.roundedSm,
+                    borderRadius: AppRadius.roundedLg,
                   ),
                   child: Padding(
                     padding: const EdgeInsets.all(16),
