@@ -173,7 +173,10 @@ void main() {
         await tester.tap(find.text('Next'));
         await tester.pumpAndSettle();
 
-        await tester.tap(find.text('Open Phone Contact Import'));
+        final importAction = find.text('Open Phone Contact Import');
+        await tester.ensureVisible(importAction);
+        await tester.pumpAndSettle();
+        await tester.tap(importAction);
         await tester.pumpAndSettle();
 
         expect(await fakeStorage.hasCompletedOnboarding(), isTrue);
