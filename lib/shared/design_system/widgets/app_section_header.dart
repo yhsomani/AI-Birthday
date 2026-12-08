@@ -4,7 +4,7 @@ import '../tokens/app_palette.dart';
 import '../tokens/app_radius.dart';
 import '../tokens/app_space.dart';
 
-/// Editorial section header with uppercase tracking, optional count badge, or trailing action.
+/// Section heading shared by the Dashboard, People, Calendar and Settings flows.
 class AppSectionHeader extends StatelessWidget {
   const AppSectionHeader({
     super.key,
@@ -22,53 +22,54 @@ class AppSectionHeader extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final palette = context.colors;
-    final headerColor = isAccent ? palette.primary : palette.textPrimary;
+    final textTheme = Theme.of(context).textTheme;
 
     return Semantics(
       header: true,
       child: Padding(
         padding: const EdgeInsets.symmetric(vertical: AppSpace.sm),
         child: Row(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          crossAxisAlignment: CrossAxisAlignment.center,
           children: [
-            Flexible(
+            Expanded(
               child: Text(
-                title.toUpperCase(),
-                style: TextStyle(
-                  fontSize: 12,
+                title,
+                style: textTheme.titleMedium?.copyWith(
+                  color: isAccent ? palette.primary : palette.textPrimary,
                   fontWeight: FontWeight.w700,
-                  letterSpacing: 0.8,
-                  color: headerColor,
                 ),
               ),
             ),
-            if (count != null)
-              Padding(
-                padding: const EdgeInsets.only(left: AppSpace.sm),
-                child: Container(
+            if (count != null) ...[
+              const SizedBox(width: AppSpace.sm),
+              DecoratedBox(
+                decoration: BoxDecoration(
+                  color: isAccent
+                      ? palette.primaryContainer
+                      : palette.surfaceAlt,
+                  borderRadius: AppRadius.roundedSm,
+                ),
+                child: Padding(
                   padding: const EdgeInsets.symmetric(
-                    horizontal: AppSpace.sm - 1,
-                    vertical: 2,
-                  ),
-                  decoration: BoxDecoration(
-                    color: isAccent
-                        ? palette.primaryContainer
-                        : palette.surfaceAlt,
-                    borderRadius: AppRadius.roundedSm,
+                    horizontal: AppSpace.sm,
+                    vertical: AppSpace.xs,
                   ),
                   child: Text(
                     '$count',
-                    style: TextStyle(
-                      fontSize: 11,
-                      fontWeight: FontWeight.w700,
+                    style: textTheme.labelMedium?.copyWith(
                       color: isAccent
                           ? palette.onPrimaryContainer
                           : palette.textSecondary,
+                      fontWeight: FontWeight.w700,
                     ),
                   ),
                 ),
               ),
-            ?trailing,
+            ],
+            if (trailing != null) ...[
+              const SizedBox(width: AppSpace.sm),
+              trailing!,
+            ],
           ],
         ),
       ),

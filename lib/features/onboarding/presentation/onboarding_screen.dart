@@ -121,7 +121,8 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
   Widget build(BuildContext context) {
     final palette = context.colors;
     final l10n = context.l10n;
-    final disableAnimations = MediaQuery.maybeDisableAnimationsOf(context) ?? false;
+    final disableAnimations =
+        MediaQuery.maybeDisableAnimationsOf(context) ?? false;
     final lastPage = _currentPage == _totalPages - 1;
 
     return Scaffold(
@@ -140,7 +141,11 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                       color: palette.primary,
                       borderRadius: BorderRadius.circular(14),
                     ),
-                    child: Icon(Icons.cake_rounded, color: palette.onPrimary, size: 22),
+                    child: Icon(
+                      Icons.cake_rounded,
+                      color: palette.onPrimary,
+                      size: 22,
+                    ),
                   ),
                   const SizedBox(width: 10),
                   Expanded(
@@ -164,19 +169,32 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
             ),
             if (_saveFailed)
               Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 16,
+                  vertical: 4,
+                ),
                 child: Semantics(
                   liveRegion: true,
                   child: EditorialCard(
                     backgroundColor: palette.warningContainer,
                     borderColor: palette.warning,
-                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 12,
+                      vertical: 8,
+                    ),
                     child: Wrap(
                       alignment: WrapAlignment.spaceBetween,
                       crossAxisAlignment: WrapCrossAlignment.center,
                       children: [
-                        Text(l10n.commonErrorTitle, style: Theme.of(context).textTheme.bodyMedium?.copyWith(color: palette.onWarningContainer)),
-                        TextButton(onPressed: _continueBypassingSave, child: Text(l10n.commonContinueAnyway)),
+                        Text(
+                          l10n.commonErrorTitle,
+                          style: Theme.of(context).textTheme.bodyMedium
+                              ?.copyWith(color: palette.onWarningContainer),
+                        ),
+                        TextButton(
+                          onPressed: _continueBypassingSave,
+                          child: Text(l10n.commonContinueAnyway),
+                        ),
                       ],
                     ),
                   ),
@@ -199,18 +217,25 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                 child: Row(
                   children: [
                     Semantics(
-                      label: l10n.onboardingPageIndicatorSemantics(_currentPage + 1, _totalPages),
+                      label: l10n.onboardingPageIndicatorSemantics(
+                        _currentPage + 1,
+                        _totalPages,
+                      ),
                       child: ExcludeSemantics(
                         child: Row(
                           children: List.generate(
                             _totalPages,
                             (index) => AnimatedContainer(
-                              duration: disableAnimations ? Duration.zero : AppDuration.fast,
+                              duration: disableAnimations
+                                  ? Duration.zero
+                                  : AppDuration.fast,
                               margin: const EdgeInsets.only(right: 7),
                               width: _currentPage == index ? 24 : 8,
                               height: 8,
                               decoration: BoxDecoration(
-                                color: _currentPage == index ? palette.primary : palette.border,
+                                color: _currentPage == index
+                                    ? palette.primary
+                                    : palette.border,
                                 borderRadius: AppRadius.roundedPill,
                               ),
                             ),
@@ -221,8 +246,17 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                     const Spacer(),
                     FilledButton.icon(
                       onPressed: () => _nextPage(disableAnimations),
-                      icon: Icon(lastPage ? Icons.check_rounded : Icons.arrow_forward_rounded, size: 18),
-                      label: Text(lastPage ? l10n.onboardingGetStarted : l10n.onboardingNext),
+                      icon: Icon(
+                        lastPage
+                            ? Icons.check_rounded
+                            : Icons.arrow_forward_rounded,
+                        size: 18,
+                      ),
+                      label: Text(
+                        lastPage
+                            ? l10n.onboardingGetStarted
+                            : l10n.onboardingNext,
+                      ),
                     ),
                   ],
                 ),
@@ -245,7 +279,9 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
         child: Text(
           'Step $step of $_totalPages',
-          style: Theme.of(context).textTheme.labelSmall?.copyWith(color: palette.textSecondary),
+          style: Theme.of(
+            context,
+          ).textTheme.labelSmall?.copyWith(color: palette.textSecondary),
         ),
       ),
     );
@@ -275,7 +311,9 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
               const SizedBox(height: 8),
               Text(
                 l10n.onboardingPage1Loop,
-                style: textTheme.bodyMedium?.copyWith(color: palette.textSecondary),
+                style: textTheme.bodyMedium?.copyWith(
+                  color: palette.textSecondary,
+                ),
               ),
               const SizedBox(height: 22),
               _buildCompatibilityCard(context),
@@ -291,11 +329,16 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Text('Private by default', style: textTheme.titleMedium),
+                          Text(
+                            'Private by default',
+                            style: textTheme.titleMedium,
+                          ),
                           const SizedBox(height: 4),
                           Text(
                             'Birthday records stay on this phone. You review every message before choosing where to send it.',
-                            style: textTheme.bodySmall?.copyWith(color: palette.textSecondary),
+                            style: textTheme.bodySmall?.copyWith(
+                              color: palette.textSecondary,
+                            ),
                           ),
                         ],
                       ),
@@ -316,9 +359,21 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
     const checks = <(IconData, String, String)>[
       (Icons.sim_card_outlined, 'SIM & carrier telephony', 'Check on device'),
       (Icons.shop_outlined, 'Google Play services', 'Check on device'),
-      (Icons.battery_saver_outlined, 'Battery / Doze settings', 'Check on device'),
-      (Icons.phonelink_erase_outlined, 'Unused-app hibernation', 'Check on device'),
-      (Icons.wifi_tethering_outlined, 'Background data & standby', 'Check on device'),
+      (
+        Icons.battery_saver_outlined,
+        'Battery / Doze settings',
+        'Check on device',
+      ),
+      (
+        Icons.phonelink_erase_outlined,
+        'Unused-app hibernation',
+        'Check on device',
+      ),
+      (
+        Icons.wifi_tethering_outlined,
+        'Background data & standby',
+        'Check on device',
+      ),
     ];
     return EditorialCard(
       padding: const EdgeInsets.all(16),
@@ -327,14 +382,23 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
         children: [
           Row(
             children: [
-              Icon(Icons.phone_android_rounded, color: palette.primary, size: 22),
+              Icon(
+                Icons.phone_android_rounded,
+                color: palette.primary,
+                size: 22,
+              ),
               const SizedBox(width: 10),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text('Device readiness', style: textTheme.titleMedium),
-                    Text('Android compatibility is checked before setup.', style: textTheme.bodySmall?.copyWith(color: palette.textSecondary)),
+                    Text(
+                      'Android compatibility is checked before setup.',
+                      style: textTheme.bodySmall?.copyWith(
+                        color: palette.textSecondary,
+                      ),
+                    ),
                   ],
                 ),
               ),
@@ -351,7 +415,12 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                   Icon(icon, size: 18, color: palette.textSecondary),
                   const SizedBox(width: 9),
                   Expanded(child: Text(label, style: textTheme.bodySmall)),
-                  Text(state, style: textTheme.labelSmall?.copyWith(color: palette.textSecondary)),
+                  Text(
+                    state,
+                    style: textTheme.labelSmall?.copyWith(
+                      color: palette.textSecondary,
+                    ),
+                  ),
                 ],
               ),
             ),
@@ -592,108 +661,4 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
     );
   }
 
-  Widget _buildFeatureRow(
-    BuildContext context, {
-    required IconData icon,
-    required String title,
-    required String description,
-  }) {
-    final palette = context.colors;
-    final textTheme = Theme.of(context).textTheme;
-
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Icon(icon, size: 22, color: palette.primary),
-        const SizedBox(width: AppSpace.md),
-        Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                title,
-                style: textTheme.bodyMedium?.copyWith(
-                  fontWeight: FontWeight.w700,
-                ),
-              ),
-              const SizedBox(height: 2),
-              Text(
-                description,
-                style: textTheme.bodySmall?.copyWith(
-                  color: palette.textSecondary,
-                  height: 1.3,
-                ),
-              ),
-            ],
-          ),
-        ),
-      ],
-    );
-  }
-
-  Widget _buildBottomControls(BuildContext context, bool disableAnimations) {
-    final palette = context.colors;
-    final l10n = context.l10n;
-    final isLastPage = _currentPage == _totalPages - 1;
-
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(
-        AppSpace.xl,
-        AppSpace.lg,
-        AppSpace.xl,
-        AppSpace.xl,
-      ),
-      child: AppResponsiveContainer(
-        child: SizedBox(
-          width: double.infinity,
-          child: Wrap(
-            alignment: WrapAlignment.spaceBetween,
-            crossAxisAlignment: WrapCrossAlignment.center,
-            spacing: AppSpace.md,
-            runSpacing: AppSpace.md,
-            children: [
-              Semantics(
-                label: l10n.onboardingPageIndicatorSemantics(
-                  _currentPage + 1,
-                  _totalPages,
-                ),
-                child: ExcludeSemantics(
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: List.generate(
-                      _totalPages,
-                      (index) => AnimatedContainer(
-                        duration: disableAnimations
-                            ? Duration.zero
-                            : AppDuration.fast,
-                        margin: const EdgeInsets.only(right: AppSpace.sm),
-                        width: _currentPage == index ? 24 : 8,
-                        height: 8,
-                        decoration: BoxDecoration(
-                          color: _currentPage == index
-                              ? palette.primary
-                              : palette.border,
-                          borderRadius: AppRadius.roundedSm,
-                        ),
-                      ),
-                    ),
-                  ),
-                ),
-              ),
-              FilledButton.icon(
-                onPressed: () => _nextPage(disableAnimations),
-                icon: Icon(
-                  isLastPage ? Icons.check : Icons.arrow_forward,
-                  size: 18,
-                ),
-                label: Text(
-                  isLastPage ? l10n.onboardingGetStarted : l10n.onboardingNext,
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
 }

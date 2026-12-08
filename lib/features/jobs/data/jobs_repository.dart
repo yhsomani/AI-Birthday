@@ -283,9 +283,9 @@ class DriftJobsRepository implements JobsRepository {
       final changed =
           await (_database.update(_database.jobs)..where(
                 (j) =>
-                   j.id.equals(id) &
-                   j.status.equals(JobStatus.running.name) &
-                   j.attempts.equals(expectedAttempt),
+                    j.id.equals(id) &
+                    j.status.equals(JobStatus.running.name) &
+                    j.attempts.equals(expectedAttempt),
               ))
               .write(
                 db.JobsCompanion(
@@ -495,7 +495,8 @@ class DriftJobsRepository implements JobsRepository {
       nextRetryAt: const drift.Value(null),
       errorCode: const drift.Value('interrupted'),
       errorMessage: const drift.Value(
-        'This task was interrupted and used all of its attempts. Please try again.',
+        'This task was interrupted and used all of its '
+        'attempts. Please try again.',
       ),
     );
   }

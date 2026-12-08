@@ -9,7 +9,7 @@ class AppLocalizationsEn extends AppLocalizations {
   AppLocalizationsEn([String locale = 'en']) : super(locale);
 
   @override
-  String get appTitle => 'AI-Birthday';
+  String get appTitle => 'Birthday Autopilot';
 
   @override
   String get navToday => 'Today';

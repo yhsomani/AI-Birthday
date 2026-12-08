@@ -97,7 +97,7 @@ abstract class AppLocalizations {
   /// Application title
   ///
   /// In en, this message translates to:
-  /// **'AI-Birthday'**
+  /// **'Birthday Autopilot'**
   String get appTitle;
 
   /// Bottom navigation destination: today's birthday overview

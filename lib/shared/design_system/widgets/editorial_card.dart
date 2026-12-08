@@ -31,14 +31,14 @@ class EditorialCard extends StatelessWidget {
     final card = Material(
       color: backgroundColor ?? palette.surface,
       shape: RoundedRectangleBorder(
-        borderRadius: AppRadius.roundedMd,
+        borderRadius: AppRadius.roundedLg,
         side: BorderSide(color: borderColor ?? palette.border, width: 1),
       ),
       clipBehavior: Clip.antiAlias,
       child: onTap != null
           ? InkWell(
               onTap: onTap,
-              borderRadius: AppRadius.roundedMd,
+              borderRadius: AppRadius.roundedLg,
               child: ConstrainedBox(
                 constraints: const BoxConstraints(
                   minHeight: AppSpace.touchTargetMin,

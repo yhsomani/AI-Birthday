@@ -38,7 +38,7 @@ class DashboardScreen extends ConsumerWidget {
             // header is expanded, titleLarge once it shrinks into the pinned
             // toolbar (no style params — setting any would freeze both states
             // to one size in this Flutter).
-            title: const Text('AI-Birthday'),
+            title: const Text('Birthday Autopilot'),
             actions: [
               const SettingsActionButton(),
               IconButton(

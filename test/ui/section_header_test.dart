@@ -26,14 +26,14 @@ void main() {
     );
   });
 
-  testWidgets('renders the title uppercase with the count pill', (
+  testWidgets('renders the title in sentence case with the count badge', (
     tester,
   ) async {
     await tester.pumpWidget(
       host(const AppSectionHeader(title: 'Upcoming Birthdays', count: 3)),
     );
 
-    expect(find.text('UPCOMING BIRTHDAYS'), findsOneWidget);
+    expect(find.text('Upcoming Birthdays'), findsOneWidget);
     expect(find.text('3'), findsOneWidget);
   });
 
@@ -58,6 +58,6 @@ void main() {
     );
 
     expect(tester.takeException(), isNull);
-    expect(find.text('SUBSCRIPTION & ENTITLEMENT'), findsOneWidget);
+    expect(find.text('Subscription & Entitlement'), findsOneWidget);
   });
 }

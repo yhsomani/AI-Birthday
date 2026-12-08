@@ -100,8 +100,8 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
               context.push('/message-studio/person/${person.id}');
             },
             leading: CircleAvatar(
-              backgroundColor: AppColors.primaryTerracottaContainer,
-              foregroundColor: AppColors.primaryTerracotta,
+              backgroundColor: context.colors.primaryContainer,
+              foregroundColor: context.colors.onPrimaryContainer,
               child: Text(_initials(person.name)),
             ),
             title: Text(
@@ -130,36 +130,36 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
       ),
       body: AppResponsiveContainer(
         child: peopleAsync.when(
-        loading: () => const Center(child: CircularProgressIndicator()),
-        error: (error, stackTrace) => EmptyState(
-          icon: Icons.cloud_off_outlined,
-          title: 'Could not load birthdays',
-          message: 'Your saved birthdays have not been deleted.',
-          action: TextButton.icon(
-            onPressed: () => ref.invalidate(personListProvider),
-            icon: const Icon(Icons.refresh),
-            label: const Text('Try again'),
+          loading: () => const Center(child: CircularProgressIndicator()),
+          error: (error, stackTrace) => EmptyState(
+            icon: Icons.cloud_off_outlined,
+            title: 'Could not load birthdays',
+            message: 'Your saved birthdays have not been deleted.',
+            action: TextButton.icon(
+              onPressed: () => ref.invalidate(personListProvider),
+              icon: const Icon(Icons.refresh),
+              label: const Text('Try again'),
+            ),
           ),
-        ),
-        data: (people) {
-          if (people.isEmpty) {
-            return EmptyState(
-              icon: Icons.calendar_month_outlined,
-              title: 'No birthdays yet',
-              message:
-                  'Add a birthday contact and their special day will appear on the calendar.',
-              action: FilledButton.icon(
-                onPressed: () {
-                  HapticFeedback.lightImpact();
-                  context.push('/people/add');
-                },
-                icon: const Icon(Icons.add),
-                label: const Text('Add Birthday Contact'),
-              ),
-            );
-          }
-          return _monthGrid(context, people);
-        },
+          data: (people) {
+            if (people.isEmpty) {
+              return EmptyState(
+                icon: Icons.calendar_month_outlined,
+                title: 'No birthdays yet',
+                message:
+                    'Add a birthday contact and their special day will appear on the calendar.',
+                action: FilledButton.icon(
+                  onPressed: () {
+                    HapticFeedback.lightImpact();
+                    context.push('/people/add');
+                  },
+                  icon: const Icon(Icons.add),
+                  label: const Text('Add Birthday Contact'),
+                ),
+              );
+            }
+            return _monthGrid(context, people);
+          },
         ),
       ),
     );
@@ -190,78 +190,78 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
         padding: const EdgeInsets.all(12),
         child: Column(
           children: [
-          FittedBox(
-            fit: BoxFit.scaleDown,
-            child: Text(
-              DateFormat('MMMM yyyy').format(first),
-              textAlign: TextAlign.center,
-              style: theme.textTheme.titleMedium?.copyWith(
-                fontWeight: FontWeight.w600,
+            FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Text(
+                DateFormat('MMMM yyyy').format(first),
+                textAlign: TextAlign.center,
+                style: theme.textTheme.titleMedium?.copyWith(
+                  fontWeight: FontWeight.w600,
+                ),
               ),
             ),
-          ),
-          Wrap(
-            alignment: WrapAlignment.center,
-            children: [
-              IconButton(
-                tooltip: 'Previous month',
-                onPressed: () => _shiftMonth(-1),
-                icon: const Icon(Icons.chevron_left),
-              ),
-              IconButton(
-                tooltip: 'Jump to today',
-                onPressed: _jumpToToday,
-                icon: const Icon(Icons.today_outlined),
-              ),
-              IconButton(
-                tooltip: 'Next month',
-                onPressed: () => _shiftMonth(1),
-                icon: const Icon(Icons.chevron_right),
-              ),
-            ],
-          ),
-          const SizedBox(height: 4),
-          Row(
-            children: [
-              for (final label in _weekdays)
-                Expanded(
-                  child: FittedBox(
-                    fit: BoxFit.scaleDown,
-                    child: Text(
-                      label,
-                      textAlign: TextAlign.center,
-                      style: theme.textTheme.labelMedium?.copyWith(
-                        color: theme.colorScheme.onSurfaceVariant,
+            Wrap(
+              alignment: WrapAlignment.center,
+              children: [
+                IconButton(
+                  tooltip: 'Previous month',
+                  onPressed: () => _shiftMonth(-1),
+                  icon: const Icon(Icons.chevron_left),
+                ),
+                IconButton(
+                  tooltip: 'Jump to today',
+                  onPressed: _jumpToToday,
+                  icon: const Icon(Icons.today_outlined),
+                ),
+                IconButton(
+                  tooltip: 'Next month',
+                  onPressed: () => _shiftMonth(1),
+                  icon: const Icon(Icons.chevron_right),
+                ),
+              ],
+            ),
+            const SizedBox(height: 4),
+            Row(
+              children: [
+                for (final label in _weekdays)
+                  Expanded(
+                    child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: Text(
+                        label,
+                        textAlign: TextAlign.center,
+                        style: theme.textTheme.labelMedium?.copyWith(
+                          color: theme.colorScheme.onSurfaceVariant,
+                        ),
                       ),
                     ),
                   ),
-                ),
-            ],
-          ),
-          const SizedBox(height: 4),
-          Column(
-            children: [
-              for (var row = 0; row < (totalCells / 7).ceil(); row++)
-                SizedBox(
-                  height: 60,
-                  child: Row(
-                    children: [
-                      for (var col = 0; col < 7; col++)
-                        Expanded(
-                          child: _cell(
-                            context,
-                            row * 7 + col,
-                            lead,
-                            daysInMonth,
-                            todayDay,
-                            birthdaysForDay,
+              ],
+            ),
+            const SizedBox(height: 4),
+            Column(
+              children: [
+                for (var row = 0; row < (totalCells / 7).ceil(); row++)
+                  SizedBox(
+                    height: 60,
+                    child: Row(
+                      children: [
+                        for (var col = 0; col < 7; col++)
+                          Expanded(
+                            child: _cell(
+                              context,
+                              row * 7 + col,
+                              lead,
+                              daysInMonth,
+                              todayDay,
+                              birthdaysForDay,
+                            ),
                           ),
-                        ),
-                    ],
+                      ],
+                    ),
                   ),
-                ),
-            ],
-          ),
+              ],
+            ),
           ],
         ),
       ),
@@ -318,7 +318,8 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
     return Semantics(
       label: people == null || people.isEmpty
           ? '$dateLabel${isToday ? ', today' : ''}'
-          : '$dateLabel${isToday ? ', today' : ''}, ${people.length} birthday${people.length == 1 ? '' : 's'}',
+          : '$dateLabel${isToday ? ', today' : ''}, '
+                '${people.length} birthday${people.length == 1 ? '' : 's'}',
       button: people != null,
       child: InkWell(
         borderRadius: BorderRadius.circular(8),
