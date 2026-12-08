@@ -121,62 +121,63 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
   Widget build(BuildContext context) {
     final palette = context.colors;
     final l10n = context.l10n;
-    final disableAnimations =
-        MediaQuery.maybeDisableAnimationsOf(context) ?? false;
+    final disableAnimations = MediaQuery.maybeDisableAnimationsOf(context) ?? false;
+    final lastPage = _currentPage == _totalPages - 1;
 
     return Scaffold(
       backgroundColor: palette.background,
-      appBar: AppBar(
-        backgroundColor: palette.background.withValues(alpha: 0),
-        elevation: 0,
-        actions: [
-          if (_currentPage < _totalPages - 1)
-            TextButton(
-              onPressed: _finishOnboarding,
-              child: Text(l10n.onboardingSkip),
-            ),
-        ],
-      ),
       body: SafeArea(
         child: Column(
           children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 24, 16, 12),
+              child: Row(
+                children: [
+                  Container(
+                    width: 40,
+                    height: 40,
+                    decoration: BoxDecoration(
+                      color: palette.primary,
+                      borderRadius: BorderRadius.circular(14),
+                    ),
+                    child: Icon(Icons.cake_rounded, color: palette.onPrimary, size: 22),
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Text(
+                      'Birthday Autopilot',
+                      style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                        fontFamily: AppTypography.displayFont,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                  ),
+                  if (_currentPage < _totalPages - 1)
+                    TextButton(
+                      onPressed: _finishOnboarding,
+                      child: Text(l10n.onboardingSkip),
+                    )
+                  else
+                    _stepBadge(context, _currentPage + 1),
+                ],
+              ),
+            ),
             if (_saveFailed)
               Padding(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: AppSpace.xl,
-                  vertical: AppSpace.xs,
-                ),
-                child: AppResponsiveContainer(
-                  child: Semantics(
-                    liveRegion: true,
-                    container: true,
-                    child: EditorialCard(
-                      backgroundColor: palette.warningContainer,
-                      borderColor: palette.warning,
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: AppSpace.md,
-                        vertical: AppSpace.sm,
-                      ),
-                      child: Wrap(
-                        alignment: WrapAlignment.spaceBetween,
-                        crossAxisAlignment: WrapCrossAlignment.center,
-                        spacing: AppSpace.sm,
-                        runSpacing: AppSpace.xs,
-                        children: [
-                          Text(
-                            l10n.commonErrorTitle,
-                            style: Theme.of(context).textTheme.bodyMedium
-                                ?.copyWith(
-                                  color: palette.onWarningContainer,
-                                  fontWeight: FontWeight.w600,
-                                ),
-                          ),
-                          TextButton(
-                            onPressed: _continueBypassingSave,
-                            child: Text(l10n.commonContinueAnyway),
-                          ),
-                        ],
-                      ),
+                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+                child: Semantics(
+                  liveRegion: true,
+                  child: EditorialCard(
+                    backgroundColor: palette.warningContainer,
+                    borderColor: palette.warning,
+                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                    child: Wrap(
+                      alignment: WrapAlignment.spaceBetween,
+                      crossAxisAlignment: WrapCrossAlignment.center,
+                      children: [
+                        Text(l10n.commonErrorTitle, style: Theme.of(context).textTheme.bodyMedium?.copyWith(color: palette.onWarningContainer)),
+                        TextButton(onPressed: _continueBypassingSave, child: Text(l10n.commonContinueAnyway)),
+                      ],
                     ),
                   ),
                 ),
@@ -192,8 +193,59 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                 ],
               ),
             ),
-            _buildBottomControls(context, disableAnimations),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
+              child: AppResponsiveContainer(
+                child: Row(
+                  children: [
+                    Semantics(
+                      label: l10n.onboardingPageIndicatorSemantics(_currentPage + 1, _totalPages),
+                      child: ExcludeSemantics(
+                        child: Row(
+                          children: List.generate(
+                            _totalPages,
+                            (index) => AnimatedContainer(
+                              duration: disableAnimations ? Duration.zero : AppDuration.fast,
+                              margin: const EdgeInsets.only(right: 7),
+                              width: _currentPage == index ? 24 : 8,
+                              height: 8,
+                              decoration: BoxDecoration(
+                                color: _currentPage == index ? palette.primary : palette.border,
+                                borderRadius: AppRadius.roundedPill,
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                    const Spacer(),
+                    FilledButton.icon(
+                      onPressed: () => _nextPage(disableAnimations),
+                      icon: Icon(lastPage ? Icons.check_rounded : Icons.arrow_forward_rounded, size: 18),
+                      label: Text(lastPage ? l10n.onboardingGetStarted : l10n.onboardingNext),
+                    ),
+                  ],
+                ),
+              ),
+            ),
           ],
+        ),
+      ),
+    );
+  }
+
+  Widget _stepBadge(BuildContext context, int step) {
+    final palette = context.colors;
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        color: palette.surfaceAlt,
+        borderRadius: AppRadius.roundedPill,
+      ),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+        child: Text(
+          'Step $step of $_totalPages',
+          style: Theme.of(context).textTheme.labelSmall?.copyWith(color: palette.textSecondary),
         ),
       ),
     );
@@ -203,70 +255,114 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
     final palette = context.colors;
     final l10n = context.l10n;
     final textTheme = Theme.of(context).textTheme;
-
-    return Center(
-      child: SingleChildScrollView(
-        padding: const EdgeInsets.symmetric(
-          horizontal: AppSpace.xl,
-          vertical: AppSpace.lg,
-        ),
+    return LayoutBuilder(
+      builder: (context, constraints) => SingleChildScrollView(
+        padding: const EdgeInsets.fromLTRB(16, 12, 16, 20),
         child: AppResponsiveContainer(
-          maxWidth: 560,
+          maxWidth: 448,
           child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Container(
-                width: 80,
-                height: 80,
-                decoration: BoxDecoration(
-                  color: palette.primaryContainer,
-                  shape: BoxShape.circle,
-                ),
-                child: Icon(
-                  Icons.cake_rounded,
-                  size: 40,
-                  color: palette.primary,
-                ),
-              ),
-              const SizedBox(height: AppSpace.xl),
               Text(
-                l10n.onboardingPage1Title,
-                textAlign: TextAlign.center,
-                style: textTheme.headlineMedium,
+                'Never miss a birthday that matters.',
+                style: textTheme.headlineMedium?.copyWith(
+                  fontFamily: AppTypography.displayFont,
+                  fontSize: 30,
+                  height: 1.2,
+                  letterSpacing: -0.25,
+                ),
               ),
-              const SizedBox(height: AppSpace.md),
+              const SizedBox(height: 8),
               Text(
                 l10n.onboardingPage1Loop,
-                textAlign: TextAlign.center,
-                style: textTheme.bodyMedium?.copyWith(
-                  fontWeight: FontWeight.w600,
-                  color: palette.primary,
+                style: textTheme.bodyMedium?.copyWith(color: palette.textSecondary),
+              ),
+              const SizedBox(height: 22),
+              _buildCompatibilityCard(context),
+              const SizedBox(height: 16),
+              EditorialCard(
+                padding: const EdgeInsets.all(16),
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Icon(Icons.verified_user_outlined, color: palette.primary),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text('Private by default', style: textTheme.titleMedium),
+                          const SizedBox(height: 4),
+                          Text(
+                            'Birthday records stay on this phone. You review every message before choosing where to send it.',
+                            style: textTheme.bodySmall?.copyWith(color: palette.textSecondary),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
                 ),
-              ),
-              const SizedBox(height: AppSpace.xxl),
-              _buildFeatureRow(
-                context,
-                icon: Icons.timer_outlined,
-                title: l10n.onboardingPage1Feature1Title,
-                description: l10n.onboardingPage1Feature1Desc,
-              ),
-              const SizedBox(height: AppSpace.lg),
-              _buildFeatureRow(
-                context,
-                icon: Icons.edit_note_rounded,
-                title: l10n.onboardingPage1Feature2Title,
-                description: l10n.onboardingPage1Feature2Desc,
-              ),
-              const SizedBox(height: AppSpace.lg),
-              _buildFeatureRow(
-                context,
-                icon: Icons.shield_outlined,
-                title: l10n.onboardingPage1Feature3Title,
-                description: l10n.onboardingPage1Feature3Desc,
               ),
             ],
           ),
         ),
+      ),
+    );
+  }
+
+  Widget _buildCompatibilityCard(BuildContext context) {
+    final palette = context.colors;
+    final textTheme = Theme.of(context).textTheme;
+    const checks = <(IconData, String, String)>[
+      (Icons.sim_card_outlined, 'SIM & carrier telephony', 'Check on device'),
+      (Icons.shop_outlined, 'Google Play services', 'Check on device'),
+      (Icons.battery_saver_outlined, 'Battery / Doze settings', 'Check on device'),
+      (Icons.phonelink_erase_outlined, 'Unused-app hibernation', 'Check on device'),
+      (Icons.wifi_tethering_outlined, 'Background data & standby', 'Check on device'),
+    ];
+    return EditorialCard(
+      padding: const EdgeInsets.all(16),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Icon(Icons.phone_android_rounded, color: palette.primary, size: 22),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text('Device readiness', style: textTheme.titleMedium),
+                    Text('Android compatibility is checked before setup.', style: textTheme.bodySmall?.copyWith(color: palette.textSecondary)),
+                  ],
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 14),
+          Divider(color: palette.border, height: 1),
+          const SizedBox(height: 8),
+          for (final (icon, label, state) in checks)
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 7),
+              child: Row(
+                children: [
+                  Icon(icon, size: 18, color: palette.textSecondary),
+                  const SizedBox(width: 9),
+                  Expanded(child: Text(label, style: textTheme.bodySmall)),
+                  Text(state, style: textTheme.labelSmall?.copyWith(color: palette.textSecondary)),
+                ],
+              ),
+            ),
+          const SizedBox(height: 6),
+          Divider(color: palette.border, height: 1),
+          const SizedBox(height: 8),
+          Text(
+            'Device checks are not available in this welcome preview.',
+            style: textTheme.bodySmall?.copyWith(color: palette.textSecondary),
+          ),
+        ],
       ),
     );
   }
