@@ -416,14 +416,23 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
             Padding(
               padding: const EdgeInsets.symmetric(vertical: 7),
               child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Icon(icon, size: 18, color: palette.textSecondary),
                   const SizedBox(width: 9),
-                  Expanded(child: Text(label, style: textTheme.bodySmall)),
-                  Text(
-                    state,
-                    style: textTheme.labelSmall?.copyWith(
-                      color: palette.textSecondary,
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(label, style: textTheme.bodySmall),
+                        const SizedBox(height: 2),
+                        Text(
+                          state,
+                          style: textTheme.labelSmall?.copyWith(
+                            color: palette.textSecondary,
+                          ),
+                        ),
+                      ],
                     ),
                   ),
                 ],
