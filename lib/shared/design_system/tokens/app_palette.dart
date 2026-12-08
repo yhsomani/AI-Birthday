@@ -1,11 +1,6 @@
 import 'package:flutter/material.dart';
 
-/// Semantic color roles for the "Editorial Warmth" design system, light + dark.
-///
-/// Screens and shared components read colors via `context.colors`
-/// (`Theme.of(context).extension<AppPalette>()`) — never raw `Colors.*` or
-/// hardcoded hex literals. WCAG AA contrast of every pair is verified in
-/// `test/ui/contrast_test.dart` and `test/ui/contrast_app_colors_test.dart`.
+/// Semantic color roles shared by the Android Birthday Autopilot experience.
 class AppPalette extends ThemeExtension<AppPalette> {
   const AppPalette({
     required this.background,
@@ -38,63 +33,34 @@ class AppPalette extends ThemeExtension<AppPalette> {
     required this.onWhatsappGreen,
   });
 
-  // Surfaces
-  final Color background;
-  final Color surface;
-  final Color surfaceAlt;
-  final Color border;
+  final Color background, surface, surfaceAlt, border;
+  final Color textPrimary, textSecondary;
+  final Color primary, onPrimary, primaryContainer, onPrimaryContainer, accent;
+  final Color success, onSuccess, warning, onWarning;
+  final Color warningContainer, onWarningContainer;
+  final Color danger, onDanger, dangerContainer, onDangerContainer, info;
+  final Color shadow, scrim, skeletonBase, skeletonHighlight;
+  final Color whatsappGreen, onWhatsappGreen;
 
-  // Text
-  final Color textPrimary;
-  final Color textSecondary;
-
-  // Brand
-  final Color primary;
-  final Color onPrimary;
-  final Color primaryContainer;
-  final Color onPrimaryContainer;
-  final Color accent;
-
-  // Status (fill + label color pairs)
-  final Color success;
-  final Color onSuccess;
-  final Color warning;
-  final Color onWarning;
-  final Color warningContainer;
-  final Color onWarningContainer;
-  final Color danger;
-  final Color onDanger;
-  final Color dangerContainer;
-  final Color onDangerContainer;
-  final Color info;
-
-  // Elevation, scrims, loading skeletons & channel accents
-  final Color shadow;
-  final Color scrim;
-  final Color skeletonBase;
-  final Color skeletonHighlight;
-  final Color whatsappGreen;
-  final Color onWhatsappGreen;
-
-  /// Warm linen paper light theme.
+  /// Cool, calm teal palette from the Android Autopilot prototype.
   static const light = AppPalette(
-    background: Color(0xFFFAF7F2),
+    background: Color(0xFFF8FAFA),
     surface: Color(0xFFFFFFFF),
-    surfaceAlt: Color(0xFFF2ECE4),
-    border: Color(0xFFE5DDD3),
-    textPrimary: Color(0xFF1C1917),
-    textSecondary: Color(0xFF6A635E),
-    primary: Color(0xFFA64B2A),
+    surfaceAlt: Color(0xFFECEEEE),
+    border: Color(0xFFBFC8C9),
+    textPrimary: Color(0xFF191C1D),
+    textSecondary: Color(0xFF3F484A),
+    primary: Color(0xFF004349),
     onPrimary: Color(0xFFFFFFFF),
-    primaryContainer: Color(0xFFFBECE6),
-    onPrimaryContainer: Color(0xFF6B2000),
-    accent: Color(0xFFC77700),
-    success: Color(0xFF0F7B54),
+    primaryContainer: Color(0xFFD7EDEF),
+    onPrimaryContainer: Color(0xFF00363B),
+    accent: Color(0xFF477A7F),
+    success: Color(0xFF166534),
     onSuccess: Color(0xFFFFFFFF),
-    warning: Color(0xFFA05A00),
+    warning: Color(0xFF8A4B08),
     onWarning: Color(0xFFFFFFFF),
-    warningContainer: Color(0xFFFEF3E7),
-    onWarningContainer: Color(0xFFA35700),
+    warningContainer: Color(0xFFFFF3D9),
+    onWarningContainer: Color(0xFF653600),
     danger: Color(0xFFB3261E),
     onDanger: Color(0xFFFFFFFF),
     dangerContainer: Color(0xFFFFDAD6),
@@ -102,154 +68,108 @@ class AppPalette extends ThemeExtension<AppPalette> {
     info: Color(0xFF1769AA),
     shadow: Color(0xFF000000),
     scrim: Color(0xFF000000),
-    skeletonBase: Color(0xFFEDE4DC),
-    skeletonHighlight: Color(0xFFF8F2EC),
+    skeletonBase: Color(0xFFE6EAEA),
+    skeletonHighlight: Color(0xFFF4F7F7),
     whatsappGreen: Color(0xFF075E54),
     onWhatsappGreen: Color(0xFFFFFFFF),
   );
 
-  /// Warm espresso dark theme.
+  /// Dark companion preserves the same teal identity and readable contrast.
   static const dark = AppPalette(
-    background: Color(0xFF14110F),
-    surface: Color(0xFF1D1A17),
-    surfaceAlt: Color(0xFF27231F),
-    border: Color(0xFF3A342F),
-    textPrimary: Color(0xFFF4EFEA),
-    textSecondary: Color(0xFFADA49B),
-    primary: Color(0xFFE28464),
-    onPrimary: Color(0xFF17110D),
-    primaryContainer: Color(0xFF5C2410),
-    onPrimaryContainer: Color(0xFFFFDBCE),
-    accent: Color(0xFFFFC44D),
-    success: Color(0xFF34C88F),
-    onSuccess: Color(0xFF06170F),
-    warning: Color(0xFFF5B32C),
-    onWarning: Color(0xFF1F1503),
-    warningContainer: Color(0xFF422C08),
-    onWarningContainer: Color(0xFFF0A65B),
+    background: Color(0xFF101819),
+    surface: Color(0xFF182224),
+    surfaceAlt: Color(0xFF253234),
+    border: Color(0xFF3B4B4D),
+    textPrimary: Color(0xFFE9F0F0),
+    textSecondary: Color(0xFFB7C4C5),
+    primary: Color(0xFF80C5CA),
+    onPrimary: Color(0xFF00363B),
+    primaryContainer: Color(0xFF164C51),
+    onPrimaryContainer: Color(0xFFB8EAED),
+    accent: Color(0xFF9CCED1),
+    success: Color(0xFF86D6A0),
+    onSuccess: Color(0xFF052812),
+    warning: Color(0xFFF5C36D),
+    onWarning: Color(0xFF2B1900),
+    warningContainer: Color(0xFF49300C),
+    onWarningContainer: Color(0xFFFFDFA8),
     danger: Color(0xFFFFB4AB),
-    onDanger: Color(0xFF17110D),
+    onDanger: Color(0xFF690005),
     dangerContainer: Color(0xFF690005),
     onDangerContainer: Color(0xFFFFDAD6),
-    info: Color(0xFF7FB6E8),
+    info: Color(0xFF8DC7F1),
     shadow: Color(0xFF000000),
     scrim: Color(0xFF000000),
-    skeletonBase: Color(0xFF2B2622),
-    skeletonHighlight: Color(0xFF3A332E),
+    skeletonBase: Color(0xFF253234),
+    skeletonHighlight: Color(0xFF354648),
     whatsappGreen: Color(0xFF075E54),
     onWhatsappGreen: Color(0xFFFFFFFF),
   );
 
   @override
   AppPalette copyWith({
-    Color? background,
-    Color? surface,
-    Color? surfaceAlt,
-    Color? border,
-    Color? textPrimary,
-    Color? textSecondary,
-    Color? primary,
-    Color? onPrimary,
-    Color? primaryContainer,
-    Color? onPrimaryContainer,
-    Color? accent,
-    Color? success,
-    Color? onSuccess,
-    Color? warning,
-    Color? onWarning,
-    Color? warningContainer,
-    Color? onWarningContainer,
-    Color? danger,
-    Color? onDanger,
-    Color? dangerContainer,
-    Color? onDangerContainer,
-    Color? info,
-    Color? shadow,
-    Color? scrim,
-    Color? skeletonBase,
-    Color? skeletonHighlight,
-    Color? whatsappGreen,
-    Color? onWhatsappGreen,
-  }) {
-    return AppPalette(
-      background: background ?? this.background,
-      surface: surface ?? this.surface,
-      surfaceAlt: surfaceAlt ?? this.surfaceAlt,
-      border: border ?? this.border,
-      textPrimary: textPrimary ?? this.textPrimary,
-      textSecondary: textSecondary ?? this.textSecondary,
-      primary: primary ?? this.primary,
-      onPrimary: onPrimary ?? this.onPrimary,
-      primaryContainer: primaryContainer ?? this.primaryContainer,
-      onPrimaryContainer: onPrimaryContainer ?? this.onPrimaryContainer,
-      accent: accent ?? this.accent,
-      success: success ?? this.success,
-      onSuccess: onSuccess ?? this.onSuccess,
-      warning: warning ?? this.warning,
-      onWarning: onWarning ?? this.onWarning,
-      warningContainer: warningContainer ?? this.warningContainer,
-      onWarningContainer: onWarningContainer ?? this.onWarningContainer,
-      danger: danger ?? this.danger,
-      onDanger: onDanger ?? this.onDanger,
-      dangerContainer: dangerContainer ?? this.dangerContainer,
-      onDangerContainer: onDangerContainer ?? this.onDangerContainer,
-      info: info ?? this.info,
-      shadow: shadow ?? this.shadow,
-      scrim: scrim ?? this.scrim,
-      skeletonBase: skeletonBase ?? this.skeletonBase,
-      skeletonHighlight: skeletonHighlight ?? this.skeletonHighlight,
-      whatsappGreen: whatsappGreen ?? this.whatsappGreen,
-      onWhatsappGreen: onWhatsappGreen ?? this.onWhatsappGreen,
-    );
-  }
+    Color? background, Color? surface, Color? surfaceAlt, Color? border,
+    Color? textPrimary, Color? textSecondary, Color? primary, Color? onPrimary,
+    Color? primaryContainer, Color? onPrimaryContainer, Color? accent,
+    Color? success, Color? onSuccess, Color? warning, Color? onWarning,
+    Color? warningContainer, Color? onWarningContainer, Color? danger,
+    Color? onDanger, Color? dangerContainer, Color? onDangerContainer,
+    Color? info, Color? shadow, Color? scrim, Color? skeletonBase,
+    Color? skeletonHighlight, Color? whatsappGreen, Color? onWhatsappGreen,
+  }) => AppPalette(
+    background: background ?? this.background, surface: surface ?? this.surface,
+    surfaceAlt: surfaceAlt ?? this.surfaceAlt, border: border ?? this.border,
+    textPrimary: textPrimary ?? this.textPrimary,
+    textSecondary: textSecondary ?? this.textSecondary,
+    primary: primary ?? this.primary, onPrimary: onPrimary ?? this.onPrimary,
+    primaryContainer: primaryContainer ?? this.primaryContainer,
+    onPrimaryContainer: onPrimaryContainer ?? this.onPrimaryContainer,
+    accent: accent ?? this.accent, success: success ?? this.success,
+    onSuccess: onSuccess ?? this.onSuccess, warning: warning ?? this.warning,
+    onWarning: onWarning ?? this.onWarning,
+    warningContainer: warningContainer ?? this.warningContainer,
+    onWarningContainer: onWarningContainer ?? this.onWarningContainer,
+    danger: danger ?? this.danger, onDanger: onDanger ?? this.onDanger,
+    dangerContainer: dangerContainer ?? this.dangerContainer,
+    onDangerContainer: onDangerContainer ?? this.onDangerContainer,
+    info: info ?? this.info, shadow: shadow ?? this.shadow,
+    scrim: scrim ?? this.scrim, skeletonBase: skeletonBase ?? this.skeletonBase,
+    skeletonHighlight: skeletonHighlight ?? this.skeletonHighlight,
+    whatsappGreen: whatsappGreen ?? this.whatsappGreen,
+    onWhatsappGreen: onWhatsappGreen ?? this.onWhatsappGreen,
+  );
 
   @override
   AppPalette lerp(ThemeExtension<AppPalette>? other, double t) {
     if (other is! AppPalette) return this;
-    Color lerpC(Color a, Color b) => Color.lerp(a, b, t)!;
+    Color c(Color a, Color b) => Color.lerp(a, b, t)!;
     return AppPalette(
-      background: lerpC(background, other.background),
-      surface: lerpC(surface, other.surface),
-      surfaceAlt: lerpC(surfaceAlt, other.surfaceAlt),
-      border: lerpC(border, other.border),
-      textPrimary: lerpC(textPrimary, other.textPrimary),
-      textSecondary: lerpC(textSecondary, other.textSecondary),
-      primary: lerpC(primary, other.primary),
-      onPrimary: lerpC(onPrimary, other.onPrimary),
-      primaryContainer: lerpC(primaryContainer, other.primaryContainer),
-      onPrimaryContainer: lerpC(onPrimaryContainer, other.onPrimaryContainer),
-      accent: lerpC(accent, other.accent),
-      success: lerpC(success, other.success),
-      onSuccess: lerpC(onSuccess, other.onSuccess),
-      warning: lerpC(warning, other.warning),
-      onWarning: lerpC(onWarning, other.onWarning),
-      warningContainer: lerpC(warningContainer, other.warningContainer),
-      onWarningContainer: lerpC(onWarningContainer, other.onWarningContainer),
-      danger: lerpC(danger, other.danger),
-      onDanger: lerpC(onDanger, other.onDanger),
-      dangerContainer: lerpC(dangerContainer, other.dangerContainer),
-      onDangerContainer: lerpC(onDangerContainer, other.onDangerContainer),
-      info: lerpC(info, other.info),
-      shadow: lerpC(shadow, other.shadow),
-      scrim: lerpC(scrim, other.scrim),
-      skeletonBase: lerpC(skeletonBase, other.skeletonBase),
-      skeletonHighlight: lerpC(skeletonHighlight, other.skeletonHighlight),
-      whatsappGreen: lerpC(whatsappGreen, other.whatsappGreen),
-      onWhatsappGreen: lerpC(onWhatsappGreen, other.onWhatsappGreen),
+      background:c(background,other.background), surface:c(surface,other.surface),
+      surfaceAlt:c(surfaceAlt,other.surfaceAlt), border:c(border,other.border),
+      textPrimary:c(textPrimary,other.textPrimary),
+      textSecondary:c(textSecondary,other.textSecondary),
+      primary:c(primary,other.primary), onPrimary:c(onPrimary,other.onPrimary),
+      primaryContainer:c(primaryContainer,other.primaryContainer),
+      onPrimaryContainer:c(onPrimaryContainer,other.onPrimaryContainer),
+      accent:c(accent,other.accent), success:c(success,other.success),
+      onSuccess:c(onSuccess,other.onSuccess), warning:c(warning,other.warning),
+      onWarning:c(onWarning,other.onWarning),
+      warningContainer:c(warningContainer,other.warningContainer),
+      onWarningContainer:c(onWarningContainer,other.onWarningContainer),
+      danger:c(danger,other.danger), onDanger:c(onDanger,other.onDanger),
+      dangerContainer:c(dangerContainer,other.dangerContainer),
+      onDangerContainer:c(onDangerContainer,other.onDangerContainer),
+      info:c(info,other.info), shadow:c(shadow,other.shadow), scrim:c(scrim,other.scrim),
+      skeletonBase:c(skeletonBase,other.skeletonBase),
+      skeletonHighlight:c(skeletonHighlight,other.skeletonHighlight),
+      whatsappGreen:c(whatsappGreen,other.whatsappGreen),
+      onWhatsappGreen:c(onWhatsappGreen,other.onWhatsappGreen),
     );
   }
 }
 
-/// Ergonomic access to the active palette: `context.colors.primary`.
-///
-/// Resolves the [AppPalette] registered by [AppTheme]; when no extension is
-/// present (bare test harnesses, small standalone widgets) it falls back to
-/// the brightness-correct built-in palette so screens never crash on color
-/// lookup.
+/// Active theme palette, with a brightness-aware fallback for isolated widgets.
 extension AppPaletteAccess on BuildContext {
-  AppPalette get colors {
-    final brightness = Theme.of(this).brightness;
-    return Theme.of(this).extension<AppPalette>() ??
-        (brightness == Brightness.dark ? AppPalette.dark : AppPalette.light);
-  }
+  AppPalette get colors => Theme.of(this).extension<AppPalette>() ??
+      (Theme.of(this).brightness == Brightness.dark ? AppPalette.dark : AppPalette.light);
 }
