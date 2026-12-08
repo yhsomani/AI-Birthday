@@ -132,41 +132,58 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
           children: [
             Padding(
               padding: const EdgeInsets.fromLTRB(16, 24, 16, 12),
-              child: Row(
-                children: [
-                  Container(
-                    width: 40,
-                    height: 40,
-                    decoration: BoxDecoration(
-                      color: palette.primary,
-                      borderRadius: BorderRadius.circular(14),
-                    ),
-                    child: Icon(
-                      Icons.cake_rounded,
-                      color: palette.onPrimary,
-                      size: 22,
-                    ),
-                  ),
-                  const SizedBox(width: 10),
-                  Expanded(
-                    child: Text(
-                      'Birthday Autopilot',
-                      style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                        fontFamily: AppTypography.displayFont,
-                        fontWeight: FontWeight.w700,
+              child: LayoutBuilder(
+                builder: (context, constraints) => Wrap(
+                  alignment: WrapAlignment.spaceBetween,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  runSpacing: 8,
+                  children: [
+                    ConstrainedBox(
+                      constraints: BoxConstraints(
+                        maxWidth: constraints.maxWidth - 56,
+                      ),
+                      child: Row(
+                        children: [
+                          Container(
+                            width: 40,
+                            height: 40,
+                            decoration: BoxDecoration(
+                              color: palette.primary,
+                              borderRadius: BorderRadius.circular(14),
+                            ),
+                            child: Icon(
+                              Icons.cake_rounded,
+                              color: palette.onPrimary,
+                              size: 22,
+                            ),
+                          ),
+                          const SizedBox(width: 10),
+                          Expanded(
+                            child: Text(
+                              'Birthday Autopilot',
+                              style: Theme.of(context)
+                                  .textTheme
+                                  .titleMedium
+                                  ?.copyWith(
+                                    fontFamily: AppTypography.displayFont,
+                                    fontWeight: FontWeight.w700,
+                                  ),
+                            ),
+                          ),
+                        ],
                       ),
                     ),
-                  ),
-                  if (_currentPage < _totalPages - 1)
-                    TextButton(
-                      onPressed: _finishOnboarding,
-                      child: Text(l10n.onboardingSkip),
-                    )
-                  else
-                    ExcludeSemantics(
-                      child: _stepBadge(context, _currentPage + 1),
-                    ),
-                ],
+                    if (_currentPage < _totalPages - 1)
+                      TextButton(
+                        onPressed: _finishOnboarding,
+                        child: Text(l10n.onboardingSkip),
+                      )
+                    else
+                      ExcludeSemantics(
+                        child: _stepBadge(context, _currentPage + 1),
+                      ),
+                  ],
+                ),
               ),
             ),
             if (_saveFailed)
