@@ -37,6 +37,9 @@ jobs:
       - name: Install Flutter Dependencies
         run: flutter pub get
 
+      - name: Formatter Debug Output
+        run: dart format --output=show lib/features/calendar/presentation/calendar_screen.dart lib/features/jobs/data/jobs_repository.dart lib/features/onboarding/presentation/onboarding_screen.dart
+
       - name: Verify Formatting
         run: dart format --output=none --set-exit-if-changed .
 
