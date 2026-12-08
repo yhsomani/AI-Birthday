@@ -94,7 +94,7 @@ void main() {
                           .widget<Container>(
                             find.descendant(
                               of: find.byType(CountdownChip),
-                              matching: find.byType(Container),
+                              matching: find.byType(DecoratedBox),
                             ),
                           )
                           .decoration!
