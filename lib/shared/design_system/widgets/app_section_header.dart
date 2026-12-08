@@ -44,7 +44,9 @@ class AppSectionHeader extends StatelessWidget {
               const SizedBox(width: AppSpace.sm),
               DecoratedBox(
                 decoration: BoxDecoration(
-                  color: isAccent ? palette.primaryContainer : palette.surfaceAlt,
+                  color: isAccent
+                      ? palette.primaryContainer
+                      : palette.surfaceAlt,
                   borderRadius: AppRadius.roundedSm,
                 ),
                 child: Padding(
