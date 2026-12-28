@@ -1,4 +1,3 @@
-import type { Auth } from 'firebase-admin/auth';
 import type { Firestore } from 'firebase-admin/firestore';
 import { logger } from 'firebase-functions/logger';
 
@@ -22,6 +21,11 @@ function isUserNotFound(error: unknown): boolean {
   return errorCode(error) === 'auth/user-not-found';
 }
 
+export interface DeletionAuthClient {
+  readonly deleteUser: (uid: string) => Promise<void>;
+  readonly getUser: (uid: string) => Promise<unknown>;
+}
+
 export interface DeletionSweepResult {
   readonly drainsAdvanced: number;
   readonly authDeletionsVerified: number;
@@ -35,7 +39,7 @@ export class DeletionOrchestrator {
 
   public constructor(
     private readonly db: Firestore,
-    private readonly auth: Auth,
+    private readonly auth: DeletionAuthClient,
     private readonly clock: () => number,
   ) {
     this.controlPlane = new ControlPlaneService(db, undefined, clock);

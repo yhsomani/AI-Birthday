@@ -8,6 +8,15 @@ export default tseslint.config(
   eslint.configs.recommended,
   ...tseslint.configs.strictTypeChecked,
   ...tseslint.configs.stylisticTypeChecked,
+  // Firebase RulesTestEnvironment.firestore() produces SDK instances through
+  // a factory. The class-instance rule cannot trace that factory; limit the
+  // exception to this integration test instead of weakening project-wide lint.
+  {
+    files: ['test/firestore.rules.emulator.test.ts'],
+    rules: {
+      '@typescript-eslint/no-unsafe-class-instance-assignment': 'off',
+    },
+  },
   {
     languageOptions: {
       parserOptions: {
