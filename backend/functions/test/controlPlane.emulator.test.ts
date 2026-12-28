@@ -1,5 +1,4 @@
 import { deleteApp, initializeApp } from 'firebase-admin/app';
-import type { Auth } from 'firebase-admin/auth';
 import { getFirestore } from 'firebase-admin/firestore';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
@@ -9,7 +8,10 @@ import { deriveOperationIdentity } from '../src/domain/operationIdentity.js';
 import { parseKeyRing } from '../src/domain/opaque.js';
 import { ControlPlaneService } from '../src/services/controlPlane.js';
 import { CoordinationOperationOrchestrator } from '../src/services/coordinationOperationOrchestrator.js';
-import { DeletionOrchestrator } from '../src/services/deletionOrchestrator.js';
+import {
+  DeletionOrchestrator,
+  type DeletionAuthClient,
+} from '../src/services/deletionOrchestrator.js';
 import { INSTALLATION_ID, NOW_MS, SECOND_INSTALLATION_ID } from './fixtures.js';
 
 const projectId = 'demo-birthday-autopilot';
@@ -23,6 +25,14 @@ const keyRing = parseKeyRing({
 });
 
 const nowMs = NOW_MS;
+const authMustNotBeCalled: DeletionAuthClient = {
+  deleteUser: async () => {
+    throw new Error('Unexpected Auth deletion in this test');
+  },
+  getUser: async () => {
+    throw new Error('Unexpected Auth lookup in this test');
+  },
+};
 const service = new ControlPlaneService(db, keyRing, () => nowMs);
 
 async function seedGlobalControl(): Promise<void> {
@@ -267,7 +277,7 @@ describe('Firestore transaction adapter', () => {
     const fakeAuth = {
       deleteUser: (): Promise<void> => Promise.resolve(),
       getUser: (): Promise<never> => Promise.reject(userNotFoundError),
-    } as unknown as Auth;
+    } satisfies DeletionAuthClient;
     const orchestrator = new DeletionOrchestrator(
       db,
       fakeAuth,
@@ -1202,7 +1212,7 @@ describe('Firestore transaction adapter', () => {
           ? Promise.resolve()
           : Promise.reject(internalAuthError),
       getUser: (): Promise<never> => Promise.reject(userNotFoundError),
-    } as unknown as Auth;
+    } satisfies DeletionAuthClient;
     const orchestrator = new DeletionOrchestrator(db, fakeAuth, () => nowMs);
     expect(await orchestrator.sweep(20)).toEqual({
       drainsAdvanced: 0,
@@ -1249,7 +1259,11 @@ describe('Firestore transaction adapter', () => {
     }
     await ownership.doc('hash-other-account').set({ uid: 'someone-else' });
 
-    const orchestrator = new DeletionOrchestrator(db, {} as Auth, () => nowMs);
+    const orchestrator = new DeletionOrchestrator(
+      db,
+      authMustNotBeCalled,
+      () => nowMs,
+    );
     expect(await orchestrator.sweep(20)).toMatchObject({ drainsAdvanced: 1 });
 
     expect(
@@ -1297,10 +1311,9 @@ describe('Firestore transaction adapter', () => {
       .collection('entitlement')
       .doc('status')
       .set({ status: 'active', canUseAi: true });
-    const neverUsedAuth = {} as Auth;
     const orchestrator = new DeletionOrchestrator(
       db,
-      neverUsedAuth,
+      authMustNotBeCalled,
       () => nowMs,
     );
     expect(await orchestrator.sweep(20)).toMatchObject({ drainsAdvanced: 1 });
