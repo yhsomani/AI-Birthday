@@ -180,9 +180,21 @@ jobs:
           node-version: '24'
       - name: Install required npm version
         run: npm install --global npm@11.6.0
-      - name: Refresh compatible backend production dependency locks
+      - name: Regenerate lockfile from a clean dependency state
         working-directory: backend/functions
-        run: npm update firebase-admin @google-cloud/firestore fast-xml-parser --package-lock-only
+        run: |
+          rm -rf node_modules package-lock.json
+          npm install --package-lock-only
+      - name: Verify every Rolldown platform optional dependency is locked
+        working-directory: backend/functions
+        run: |
+          node --input-type=commonjs <<'NODE'
+          const lock = require('./package-lock.json');
+          const optional = lock.packages?.['node_modules/rolldown']?.optionalDependencies ?? {};
+          const missing = Object.keys(optional).filter(name => !lock.packages?.[`node_modules/${name}`]);
+          console.log(JSON.stringify({ rolldown: lock.packages?.['node_modules/rolldown']?.version, optionalCount: Object.keys(optional).length, missing }, null, 2));
+          if (missing.length > 0) process.exit(1);
+          NODE
       - name: Verify regenerated lockfile with clean install
         working-directory: backend/functions
         run: npm ci
