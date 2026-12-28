@@ -1768,9 +1768,8 @@ export class ControlPlaneService {
 
   public async coordinationLifecycleStatus(
     uid: string,
-    request: CoordinationLifecycleStatusRequest,
+    _request: CoordinationLifecycleStatusRequest,
   ): Promise<CoordinationLifecycleStatusResponse> {
-    void request;
     const nowMs = this.clock();
     const paths = accountPaths(this.db, uid);
     try {
