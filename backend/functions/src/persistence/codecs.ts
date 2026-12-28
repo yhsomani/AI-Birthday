@@ -353,7 +353,7 @@ function withoutTtlTimestamp<
 >(value: T): Omit<T, 'cleanupAt'> {
   const document = { ...value };
   Reflect.deleteProperty(document, 'cleanupAt');
-  return document as Omit<T, 'cleanupAt'>;
+  return document;
 }
 
 const operationReceiptSchema: z.ZodType<CoordinationOperationReceipt> = z.union(
