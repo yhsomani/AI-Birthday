@@ -95,7 +95,6 @@ import type {
   BirthdayClaimRequest,
   CompanionStatusRequest,
   ContactDerivedResetRequest,
-  CoordinationLifecycleStatusRequest,
   DeletionRequest,
   DeletionReceiptRequest,
   LeaseRequest,
@@ -1768,7 +1767,7 @@ export class ControlPlaneService {
 
   public async coordinationLifecycleStatus(
     uid: string,
-    request: CoordinationLifecycleStatusRequest,
+    request: { readonly contractVersion: number },
   ): Promise<CoordinationLifecycleStatusResponse> {
     const nowMs = this.clock();
     // Fail closed if this service is ever called with an unsupported raw contract.
