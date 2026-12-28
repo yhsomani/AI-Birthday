@@ -226,7 +226,7 @@ const tombstoneSchema: z.ZodType<DeletionTombstone> = z
       value.createdAtMs <= value.drainUntilMs &&
       (value.cleanupAtMs === undefined ||
         value.updatedAtMs <= value.cleanupAtMs),
-    { message: 'Deletion tombstone timestamps are out of order' },
+    { error: 'Deletion tombstone timestamps are out of order' },
   )
   .transform(withoutTtlTimestamp);
 
@@ -240,7 +240,7 @@ const deletionReceiptSchema: z.ZodType<AccountDeletionReceipt> = z.union([
     })
     .strict()
     .refine(value => value.requestedAtMs <= value.updatedAtMs, {
-      message: 'In-progress deletion receipt timestamps are out of order',
+      error: 'In-progress deletion receipt timestamps are out of order',
     }),
   z
     .object({
@@ -258,7 +258,7 @@ const deletionReceiptSchema: z.ZodType<AccountDeletionReceipt> = z.union([
         value.requestedAtMs <= value.updatedAtMs &&
         value.updatedAtMs <= value.completedAtMs &&
         value.completedAtMs <= value.cleanupAtMs,
-      { message: 'Completed deletion receipt timestamps are out of order' },
+      { error: 'Completed deletion receipt timestamps are out of order' },
     )
     .transform(withoutTtlTimestamp),
 ]);
@@ -351,8 +351,8 @@ const operationReceiptCommon = {
 function withoutTtlTimestamp<
   T extends { readonly cleanupAt?: Timestamp | undefined },
 >(value: T): Omit<T, 'cleanupAt'> {
-  const { cleanupAt, ...document } = value;
-  void cleanupAt;
+  const document = { ...value };
+  delete document.cleanupAt;
   return document;
 }
 
