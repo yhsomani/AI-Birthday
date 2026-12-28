@@ -60,3 +60,6 @@ screen_*.png
 .agents/
 .env
 .env.*
+
+# EGM transient working artifacts (briefs, drafts, review reports and scratch notes)
+/.dev/egm/
