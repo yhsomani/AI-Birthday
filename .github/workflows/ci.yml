@@ -195,9 +195,13 @@ jobs:
           console.log(JSON.stringify({ rolldown: lock.packages?.['node_modules/rolldown']?.version, optionalCount: Object.keys(optional).length, missing }, null, 2));
           if (missing.length > 0) process.exit(1);
           NODE
-      - name: Verify regenerated lockfile with clean install
+      - name: Verify npm optional-dependency settings and lockfile with clean install
         working-directory: backend/functions
-        run: npm ci
+        run: |
+          echo "npm omit configuration: $(npm config get omit)"
+          npm ci
+          npm ls rolldown --all
+
       - name: Commit generated lockfile to temporary branch
         run: |
           git add backend/functions/package-lock.json
