@@ -69,6 +69,8 @@ Google sign-in, Firebase and Play Billing require project-specific configuration
 
 Source code and execution evidence decide what is implemented; PRODUCT.md decides what is intended; discrepancies are reported in IMPLEMENTATION.md. Older documentation (blueprints, audits, archives, design notes) was consolidated into these documents; the removed files remain in Git history at commit `c4aace16`, and [docs/graph/migration-matrix.csv](docs/graph/migration-matrix.csv) records where each preserved item went.
 
+For substantial changes, [`AGENTS.md`](AGENTS.md) defines the repository's agent contract and [`docs/EGM_WORKFLOW.md`](docs/EGM_WORKFLOW.md) explains the Elephant-Goldfish workflow, supported-host caveats, review gates, and project-specific review lenses. Approved implementation-ready designs are indexed in [`docs/designs/`](docs/designs/README.md); temporary EGM artifacts are kept out of Git.
+
 ## License
 
 No `LICENSE` file is present in this repository. Licensing is an open decision (see [PRODUCT.md §14](PRODUCT.md#14-open-decisions-and-unresolved-questions)). Bundled fonts (Outfit, Bricolage Grotesque) are under the SIL Open Font License; their texts are in [assets/fonts/](assets/fonts/).
