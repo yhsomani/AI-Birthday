@@ -352,8 +352,8 @@ function withoutTtlTimestamp<
   T extends { readonly cleanupAt?: Timestamp | undefined },
 >(value: T): Omit<T, 'cleanupAt'> {
   const document = { ...value };
-  delete document.cleanupAt;
-  return document;
+  Reflect.deleteProperty(document, 'cleanupAt');
+  return document as Omit<T, 'cleanupAt'>;
 }
 
 const operationReceiptSchema: z.ZodType<CoordinationOperationReceipt> = z.union(
