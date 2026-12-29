@@ -352,7 +352,7 @@ function withoutTtlTimestamp<
   T extends { readonly cleanupAt?: Timestamp | undefined },
 >(value: T): Omit<T, 'cleanupAt'> {
   const document = { ...value };
-  delete document.cleanupAt;
+  Reflect.deleteProperty(document, 'cleanupAt');
   return document;
 }
 

@@ -26,12 +26,10 @@ const keyRing = parseKeyRing({
 
 const nowMs = NOW_MS;
 const authMustNotBeCalled: DeletionAuthClient = {
-  deleteUser: async () => {
-    throw new Error('Unexpected Auth deletion in this test');
-  },
-  getUser: async () => {
-    throw new Error('Unexpected Auth lookup in this test');
-  },
+  deleteUser: (): Promise<void> =>
+    Promise.reject(new Error('Unexpected Auth deletion in this test')),
+  getUser: (): Promise<unknown> =>
+    Promise.reject(new Error('Unexpected Auth lookup in this test')),
 };
 const service = new ControlPlaneService(db, keyRing, () => nowMs);
 

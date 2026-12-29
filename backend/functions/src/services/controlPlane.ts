@@ -95,7 +95,6 @@ import type {
   BirthdayClaimRequest,
   CompanionStatusRequest,
   ContactDerivedResetRequest,
-  CoordinationLifecycleStatusRequest,
   DeletionRequest,
   DeletionReceiptRequest,
   LeaseRequest,
@@ -1768,9 +1767,13 @@ export class ControlPlaneService {
 
   public async coordinationLifecycleStatus(
     uid: string,
-    _request: CoordinationLifecycleStatusRequest,
+    request: { readonly contractVersion: number },
   ): Promise<CoordinationLifecycleStatusResponse> {
     const nowMs = this.clock();
+    // Fail closed if this service is ever called with an unsupported raw contract.
+    if (request.contractVersion !== 1) {
+      return { kind: 'SAFETY_STATUS_UNAVAILABLE', serverNowMs: nowMs };
+    }
     const paths = accountPaths(this.db, uid);
     try {
       return await this.db.runTransaction(async transaction => {
