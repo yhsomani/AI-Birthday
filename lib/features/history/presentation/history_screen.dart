@@ -49,9 +49,8 @@ class HistoryScreen extends ConsumerWidget {
       body: AppResponsiveContainer(
         maxWidth: 720,
         child: draftsAsync.when(
-          loading: () => const Center(
-            child: EditorialSkeletonList(itemCount: 4),
-          ),
+          loading: () =>
+              const Center(child: EditorialSkeletonList(itemCount: 4)),
           error: (_, _) => EmptyState(
             icon: Icons.cloud_off_outlined,
             title: 'Could not load activity',
@@ -80,9 +79,7 @@ class HistoryScreen extends ConsumerWidget {
             }
 
             if (peopleAsync.isLoading) {
-              return const Center(
-                child: EditorialSkeletonList(itemCount: 4),
-              );
+              return const Center(child: EditorialSkeletonList(itemCount: 4));
             }
             if (peopleAsync.hasError) {
               return EmptyState(
@@ -97,9 +94,7 @@ class HistoryScreen extends ConsumerWidget {
               );
             }
             if (handoffsAsync.isLoading) {
-              return const Center(
-                child: EditorialSkeletonList(itemCount: 4),
-              );
+              return const Center(child: EditorialSkeletonList(itemCount: 4));
             }
             if (handoffsAsync.hasError) {
               return EmptyState(
@@ -192,7 +187,7 @@ class HistoryScreen extends ConsumerWidget {
                           // confirmedSent is handled above via [sent].
                           _ => AppTone.neutral,
                         };
-  
+
                   final (statusIcon, statusLabel) = sent
                       ? (Icons.check_circle_outline, 'User Confirmed Sent')
                       : handoff != null
@@ -212,7 +207,7 @@ class HistoryScreen extends ConsumerWidget {
                           ),
                           _ => (Icons.edit_note_outlined, 'Draft'),
                         };
-  
+
                   return Card(
                     elevation: 0,
                     shape: RoundedRectangleBorder(
@@ -311,7 +306,7 @@ class HistoryScreen extends ConsumerWidget {
                               style: Theme.of(context).textTheme.bodyMedium,
                             ),
                           ),
-  
+
                           const SizedBox(height: 12),
                           Wrap(
                             alignment: WrapAlignment.end,

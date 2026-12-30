@@ -59,9 +59,7 @@ class DashboardScreen extends ConsumerWidget {
               data: (birthdays) {
                 return peopleAsync.when(
                   loading: () => const SliverFillRemaining(
-                    child: Center(
-                      child: EditorialSkeletonList(itemCount: 4),
-                    ),
+                    child: Center(child: EditorialSkeletonList(itemCount: 4)),
                   ),
                   error: (err, stack) => SliverFillRemaining(
                     child: EmptyState(
@@ -78,15 +76,15 @@ class DashboardScreen extends ConsumerWidget {
                   data: (people) {
                     final peopleMap = {for (final p in people) p.id: p};
                     final now = DateTime.now();
-  
+
                     // Categorize birthdays
                     final todayBirthdays = <Birthday>[];
                     final upcomingBirthdays = <Birthday>[];
                     final actionNeededBirthdays = <Birthday>[];
-  
+
                     // ⚡ Bolt: Partition celebrateToday during the single pass to avoid O(M*N) nested .where() and .contains() iterations later
                     final celebrateToday = <Birthday>[];
-  
+
                     for (final b in birthdays) {
                       final person = peopleMap[b.personId];
                       if (person == null) continue;
@@ -120,7 +118,7 @@ class DashboardScreen extends ConsumerWidget {
                         upcomingBirthdays.add(b);
                       }
                     }
-  
+
                     return SliverPadding(
                       padding: const EdgeInsets.fromLTRB(
                         16,
@@ -141,7 +139,7 @@ class DashboardScreen extends ConsumerWidget {
                                 totalTracked: people.length,
                               ),
                               const SizedBox(height: AppSpacing.lg),
-  
+
                               // 2. Action Needed Section (High-Intent Next Steps)
                               if (actionNeededBirthdays.isNotEmpty) ...[
                                 AppSectionHeader(
@@ -161,7 +159,7 @@ class DashboardScreen extends ConsumerWidget {
                                 }),
                                 const SizedBox(height: AppSpacing.lg),
                               ],
-  
+
                               // 3. Today's Celebrations Section
                               if (celebrateToday.isNotEmpty) ...[
                                 AppSectionHeader(
@@ -182,7 +180,7 @@ class DashboardScreen extends ConsumerWidget {
                                 }),
                                 const SizedBox(height: AppSpacing.lg),
                               ],
-  
+
                               // 4. Upcoming Timeline Section
                               AppSectionHeader(
                                 title: 'Upcoming Birthdays',
@@ -192,7 +190,9 @@ class DashboardScreen extends ConsumerWidget {
                               if (upcomingBirthdays.isEmpty)
                                 Card(
                                   child: Padding(
-                                    padding: const EdgeInsets.all(AppSpacing.xl),
+                                    padding: const EdgeInsets.all(
+                                      AppSpacing.xl,
+                                    ),
                                     child: Column(
                                       children: [
                                         Icon(
@@ -226,7 +226,8 @@ class DashboardScreen extends ConsumerWidget {
                                           label: const Text('Open calendar'),
                                         ),
                                         TextButton(
-                                          onPressed: () => context.go('/people'),
+                                          onPressed: () =>
+                                              context.go('/people'),
                                           child: const Text('Review people'),
                                         ),
                                       ],
@@ -256,7 +257,7 @@ class DashboardScreen extends ConsumerWidget {
                                   ),
                                 ),
                               const SizedBox(height: AppSpacing.lg),
-  
+
                               // 5. Quick Actions Bar
                               _buildQuickActions(context),
                               const SizedBox(height: AppSpacing.xl),
@@ -269,9 +270,7 @@ class DashboardScreen extends ConsumerWidget {
                 );
               },
               loading: () => const SliverFillRemaining(
-                child: Center(
-                  child: EditorialSkeletonList(itemCount: 4),
-                ),
+                child: Center(child: EditorialSkeletonList(itemCount: 4)),
               ),
               error: (err, _) => SliverFillRemaining(
                 child: EmptyState(

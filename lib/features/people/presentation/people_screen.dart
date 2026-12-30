@@ -876,7 +876,8 @@ class _PeopleScreenState extends ConsumerState<PeopleScreen> {
                               AppSpacing.bottomClearance,
                             ),
                             itemCount: filtered.length,
-                            separatorBuilder: (_, _) => const SizedBox(height: 8),
+                            separatorBuilder: (_, _) =>
+                                const SizedBox(height: 8),
                             itemBuilder: (context, index) {
                               final person = filtered[index];
                               final next = _next(person);
@@ -891,7 +892,7 @@ class _PeopleScreenState extends ConsumerState<PeopleScreen> {
                                       next != null)
                                   ? ' • turns ${next.year - person.birthYear!}'
                                   : '';
-  
+
                               return Card(
                                 child: ListTile(
                                   contentPadding: const EdgeInsets.symmetric(
@@ -921,7 +922,8 @@ class _PeopleScreenState extends ConsumerState<PeopleScreen> {
                                     ),
                                   ),
                                   subtitle: Column(
-                                    crossAxisAlignment: CrossAxisAlignment.start,
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
                                     children: [
                                       const SizedBox(height: 4),
                                       Text(
@@ -964,7 +966,9 @@ class _PeopleScreenState extends ConsumerState<PeopleScreen> {
                                           '/message-studio/person/${person.id}',
                                         );
                                       } else if (action == 'edit') {
-                                        context.push('/people/edit/${person.id}');
+                                        context.push(
+                                          '/people/edit/${person.id}',
+                                        );
                                       } else if (action == 'delete') {
                                         _confirmAndDelete(context, ref, person);
                                       }
@@ -975,7 +979,10 @@ class _PeopleScreenState extends ConsumerState<PeopleScreen> {
                                           value: 'message',
                                           child: Row(
                                             children: [
-                                              Icon(Icons.auto_awesome, size: 18),
+                                              Icon(
+                                                Icons.auto_awesome,
+                                                size: 18,
+                                              ),
                                               SizedBox(width: 8),
                                               Text('Message Studio'),
                                             ],
@@ -993,20 +1000,23 @@ class _PeopleScreenState extends ConsumerState<PeopleScreen> {
                                   ),
                                   onTap: () {
                                     HapticFeedback.lightImpact();
-                                    _showPersonDetailsModal(context, ref, person);
+                                    _showPersonDetailsModal(
+                                      context,
+                                      ref,
+                                      person,
+                                    );
                                   },
                                 ),
                               );
                             },
                           ),
-                      ),
+                        ),
                 ),
               ],
             );
           },
-          loading: () => const Center(
-            child: EditorialSkeletonList(itemCount: 4),
-          ),
+          loading: () =>
+              const Center(child: EditorialSkeletonList(itemCount: 4)),
           error: (_, _) => EmptyState(
             icon: Icons.cloud_off_outlined,
             title: 'Could not load contacts',

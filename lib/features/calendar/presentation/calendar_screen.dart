@@ -130,9 +130,8 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
       ),
       body: AppResponsiveContainer(
         child: peopleAsync.when(
-          loading: () => const Center(
-            child: EditorialSkeletonList(itemCount: 4),
-          ),
+          loading: () =>
+              const Center(child: EditorialSkeletonList(itemCount: 4)),
           error: (error, stackTrace) => EmptyState(
             icon: Icons.cloud_off_outlined,
             title: 'Could not load birthdays',
