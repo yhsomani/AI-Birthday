@@ -141,6 +141,38 @@ void main() {
   );
 
   testWidgets(
+    'EditorialSkeletonList fills a narrow viewport without overflow at 2x text scale',
+    (tester) async {
+      tester.view.physicalSize = const Size(320, 568);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: AppTheme.light,
+          home: MediaQuery(
+            data: const MediaQueryData(
+              textScaler: TextScaler.linear(2),
+              disableAnimations: true,
+            ),
+            child: const Scaffold(
+              body: Center(child: EditorialSkeletonList(itemCount: 2)),
+            ),
+          ),
+        ),
+      );
+      await tester.pump();
+
+      final cardWidth = tester.getSize(
+        find.byType(EditorialSkeletonCard).first,
+      ).width;
+      expect(cardWidth, greaterThan(200));
+      expect(tester.takeException(), isNull);
+    },
+  );
+
+  testWidgets(
     'EditorialSkeletonList respects disableAnimations and renders without overflow at 320x568',
     (tester) async {
       tester.view.physicalSize = const Size(320, 568);
