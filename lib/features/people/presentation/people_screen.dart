@@ -870,136 +870,136 @@ class _PeopleScreenState extends ConsumerState<PeopleScreen> {
                           child: ListView.separated(
                             physics: const AlwaysScrollableScrollPhysics(),
                             padding: const EdgeInsets.fromLTRB(
-                            16,
-                            8,
-                            16,
-                            AppSpacing.bottomClearance,
-                          ),
-                          itemCount: filtered.length,
-                          separatorBuilder: (_, _) => const SizedBox(height: 8),
-                          itemBuilder: (context, index) {
-                            final person = filtered[index];
-                            final next = _next(person);
-                            final dateStr = !person.hasBirthday
-                                ? 'No birthday set'
-                                : !person.hasResolvableBirthday
-                                ? 'Feb 29 • choose celebration date'
-                                : DateFormat.MMMMd().format(next!.nextDate);
-                            final ageTurn =
-                                (person.hasBirthday &&
-                                    person.birthYear != null &&
-                                    next != null)
-                                ? ' • turns ${next.year - person.birthYear!}'
-                                : '';
-
-                            return Card(
-                              child: ListTile(
-                                contentPadding: const EdgeInsets.symmetric(
-                                  horizontal: 16,
-                                  vertical: 8,
-                                ),
-                                leading: CircleAvatar(
-                                  backgroundColor: (next?.isToday ?? false)
-                                      ? context.colors.primaryContainer
-                                      : null,
-                                  foregroundColor: (next?.isToday ?? false)
-                                      ? context.colors.onPrimaryContainer
-                                      : null,
-                                  child: Text(
-                                    person.name.isNotEmpty
-                                        ? person.name[0].toUpperCase()
-                                        : '?',
+                              16,
+                              8,
+                              16,
+                              AppSpacing.bottomClearance,
+                            ),
+                            itemCount: filtered.length,
+                            separatorBuilder: (_, _) => const SizedBox(height: 8),
+                            itemBuilder: (context, index) {
+                              final person = filtered[index];
+                              final next = _next(person);
+                              final dateStr = !person.hasBirthday
+                                  ? 'No birthday set'
+                                  : !person.hasResolvableBirthday
+                                  ? 'Feb 29 • choose celebration date'
+                                  : DateFormat.MMMMd().format(next!.nextDate);
+                              final ageTurn =
+                                  (person.hasBirthday &&
+                                      person.birthYear != null &&
+                                      next != null)
+                                  ? ' • turns ${next.year - person.birthYear!}'
+                                  : '';
+  
+                              return Card(
+                                child: ListTile(
+                                  contentPadding: const EdgeInsets.symmetric(
+                                    horizontal: 16,
+                                    vertical: 8,
+                                  ),
+                                  leading: CircleAvatar(
+                                    backgroundColor: (next?.isToday ?? false)
+                                        ? context.colors.primaryContainer
+                                        : null,
+                                    foregroundColor: (next?.isToday ?? false)
+                                        ? context.colors.onPrimaryContainer
+                                        : null,
+                                    child: Text(
+                                      person.name.isNotEmpty
+                                          ? person.name[0].toUpperCase()
+                                          : '?',
+                                      style: const TextStyle(
+                                        fontWeight: FontWeight.bold,
+                                      ),
+                                    ),
+                                  ),
+                                  title: Text(
+                                    person.name,
                                     style: const TextStyle(
                                       fontWeight: FontWeight.bold,
                                     ),
                                   ),
-                                ),
-                                title: Text(
-                                  person.name,
-                                  style: const TextStyle(
-                                    fontWeight: FontWeight.bold,
-                                  ),
-                                ),
-                                subtitle: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    const SizedBox(height: 4),
-                                    Text(
-                                      '$dateStr$ageTurn • ${relationshipCardLabel(person.relationship, person.relationshipCloseness)}',
-                                    ),
-                                    if (next != null) ...[
-                                      const SizedBox(height: 4),
-                                      Align(
-                                        alignment: Alignment.centerLeft,
-                                        child: CountdownChip(
-                                          daysUntil: next.daysUntil,
-                                          isToday: next.isToday,
-                                          customLabel: _countdownLabel(next),
-                                        ),
-                                      ),
-                                    ],
-                                    if (person.importantFacts.isNotEmpty) ...[
+                                  subtitle: Column(
+                                    crossAxisAlignment: CrossAxisAlignment.start,
+                                    children: [
                                       const SizedBox(height: 4),
                                       Text(
-                                        'Facts: ${person.importantFacts.join(', ')}',
-                                        style: TextStyle(
-                                          fontSize: 12,
-                                          color: context.colors.textSecondary,
+                                        '$dateStr$ageTurn • ${relationshipCardLabel(person.relationship, person.relationshipCloseness)}',
+                                      ),
+                                      if (next != null) ...[
+                                        const SizedBox(height: 4),
+                                        Align(
+                                          alignment: Alignment.centerLeft,
+                                          child: CountdownChip(
+                                            daysUntil: next.daysUntil,
+                                            isToday: next.isToday,
+                                            customLabel: _countdownLabel(next),
+                                          ),
                                         ),
-                                        maxLines: 1,
-                                        overflow: TextOverflow.ellipsis,
+                                      ],
+                                      if (person.importantFacts.isNotEmpty) ...[
+                                        const SizedBox(height: 4),
+                                        Text(
+                                          'Facts: ${person.importantFacts.join(', ')}',
+                                          style: TextStyle(
+                                            fontSize: 12,
+                                            color: context.colors.textSecondary,
+                                          ),
+                                          maxLines: 1,
+                                          overflow: TextOverflow.ellipsis,
+                                        ),
+                                      ],
+                                    ],
+                                  ),
+                                  trailing: PopupMenuButton<String>(
+                                    tooltip: 'Person actions',
+                                    onSelected: (action) async {
+                                      HapticFeedback.lightImpact();
+                                      if (action == 'message') {
+                                        // Person-scoped Studio route: no birthday lookup, so
+                                        // the action can never silently no-op on a missing row
+                                        // (same route notifications/calendar use).
+                                        context.push(
+                                          '/message-studio/person/${person.id}',
+                                        );
+                                      } else if (action == 'edit') {
+                                        context.push('/people/edit/${person.id}');
+                                      } else if (action == 'delete') {
+                                        _confirmAndDelete(context, ref, person);
+                                      }
+                                    },
+                                    itemBuilder: (context) => [
+                                      if (person.hasResolvableBirthday)
+                                        const PopupMenuItem(
+                                          value: 'message',
+                                          child: Row(
+                                            children: [
+                                              Icon(Icons.auto_awesome, size: 18),
+                                              SizedBox(width: 8),
+                                              Text('Message Studio'),
+                                            ],
+                                          ),
+                                        ),
+                                      const PopupMenuItem(
+                                        value: 'edit',
+                                        child: Text('Edit'),
+                                      ),
+                                      const PopupMenuItem(
+                                        value: 'delete',
+                                        child: Text('Delete'),
                                       ),
                                     ],
-                                  ],
-                                ),
-                                trailing: PopupMenuButton<String>(
-                                  tooltip: 'Person actions',
-                                  onSelected: (action) async {
+                                  ),
+                                  onTap: () {
                                     HapticFeedback.lightImpact();
-                                    if (action == 'message') {
-                                      // Person-scoped Studio route: no birthday lookup, so
-                                      // the action can never silently no-op on a missing row
-                                      // (same route notifications/calendar use).
-                                      context.push(
-                                        '/message-studio/person/${person.id}',
-                                      );
-                                    } else if (action == 'edit') {
-                                      context.push('/people/edit/${person.id}');
-                                    } else if (action == 'delete') {
-                                      _confirmAndDelete(context, ref, person);
-                                    }
+                                    _showPersonDetailsModal(context, ref, person);
                                   },
-                                  itemBuilder: (context) => [
-                                    if (person.hasResolvableBirthday)
-                                      const PopupMenuItem(
-                                        value: 'message',
-                                        child: Row(
-                                          children: [
-                                            Icon(Icons.auto_awesome, size: 18),
-                                            SizedBox(width: 8),
-                                            Text('Message Studio'),
-                                          ],
-                                        ),
-                                      ),
-                                    const PopupMenuItem(
-                                      value: 'edit',
-                                      child: Text('Edit'),
-                                    ),
-                                    const PopupMenuItem(
-                                      value: 'delete',
-                                      child: Text('Delete'),
-                                    ),
-                                  ],
                                 ),
-                                onTap: () {
-                                  HapticFeedback.lightImpact();
-                                  _showPersonDetailsModal(context, ref, person);
-                                },
-                              ),
-                            );
-                          },
+                              );
+                            },
                           ),
-                        ),
+                      ),
                 ),
               ],
             );
