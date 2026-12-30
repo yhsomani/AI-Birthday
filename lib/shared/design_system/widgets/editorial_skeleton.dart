@@ -187,16 +187,19 @@ class EditorialSkeletonList extends StatelessWidget {
     return Semantics(
       label: semanticLabel ?? context.l10n.commonLoading,
       child: ExcludeSemantics(
-        child: SingleChildScrollView(
-          padding: padding,
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              for (var i = 0; i < itemCount; i++) ...[
-                const EditorialSkeletonCard(),
-                if (i < itemCount - 1) const SizedBox(height: AppSpace.sm),
+        child: SizedBox(
+          width: double.infinity,
+          child: SingleChildScrollView(
+            padding: padding,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                for (var i = 0; i < itemCount; i++) ...[
+                  const EditorialSkeletonCard(),
+                  if (i < itemCount - 1) const SizedBox(height: AppSpace.sm),
+                ],
               ],
-            ],
+            ),
           ),
         ),
       ),

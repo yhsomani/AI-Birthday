@@ -10,6 +10,7 @@ import 'package:ai_birthday/features/delivery/domain/repositories/delivery_event
 import 'package:ai_birthday/features/history/presentation/history_screen.dart';
 import 'package:ai_birthday/features/message_studio/domain/models/message_draft.dart';
 import 'package:ai_birthday/features/people/domain/models/person.dart';
+import 'package:ai_birthday/shared/design_system/design_system.dart';
 
 /// Records [handoffs] for `watchHandoffs`, but only forwards the requested
 /// subset to [watchLatestHandoffs] — mirroring the drift repository's
@@ -180,7 +181,7 @@ void main() {
         );
         await tester.pump();
 
-        expect(find.byType(CircularProgressIndicator), findsOneWidget);
+        expect(find.byType(EditorialSkeletonCard), findsWidgets);
         expect(find.text('Removed contact'), findsNothing);
       },
     );
