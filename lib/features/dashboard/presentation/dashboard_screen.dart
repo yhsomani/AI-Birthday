@@ -27,8 +27,12 @@ class DashboardScreen extends ConsumerWidget {
     final theme = Theme.of(context);
 
     return Scaffold(
-      body: CustomScrollView(
-        slivers: [
+      body: RefreshIndicator(
+        semanticsLabel: 'Refresh birthdays',
+        onRefresh: () => _refreshDashboard(ref),
+        child: CustomScrollView(
+          physics: const AlwaysScrollableScrollPhysics(),
+          slivers: [
           // Collapsing command-center header: the large title shrinks into a
           // pinned toolbar as the feed scrolls, instead of eating vertical
           // space forever (dashboard sliver refactor).
@@ -54,12 +58,9 @@ class DashboardScreen extends ConsumerWidget {
           birthdaysAsync.when(
             data: (birthdays) {
               return peopleAsync.when(
-                loading: () => SliverFillRemaining(
+                loading: () => const SliverFillRemaining(
                   child: Center(
-                    child: Semantics(
-                      label: 'Loading birthdays',
-                      child: CircularProgressIndicator(),
-                    ),
+                    child: EditorialSkeletonList(itemCount: 4),
                   ),
                 ),
                 error: (err, stack) => SliverFillRemaining(
@@ -267,12 +268,9 @@ class DashboardScreen extends ConsumerWidget {
                 },
               );
             },
-            loading: () => SliverFillRemaining(
+            loading: () => const SliverFillRemaining(
               child: Center(
-                child: Semantics(
-                  label: 'Loading birthdays',
-                  child: CircularProgressIndicator(),
-                ),
+                child: EditorialSkeletonList(itemCount: 4),
               ),
             ),
             error: (err, _) => SliverFillRemaining(
@@ -290,7 +288,21 @@ class DashboardScreen extends ConsumerWidget {
           ),
         ],
       ),
-    );
+    ),
+  );
+  }
+
+  Future<void> _refreshDashboard(WidgetRef ref) async {
+    ref.invalidate(birthdaysStreamProvider);
+    ref.invalidate(peopleStreamProvider);
+    try {
+      await Future.wait<Object?>([
+        ref.read(birthdaysStreamProvider.future),
+        ref.read(peopleStreamProvider.future),
+      ]);
+    } catch (_) {
+      // The existing AsyncValue error states surface refresh failures.
+    }
   }
 
   /// Structural Command Header establishing What, Who, and Why with crisp editorial styling.

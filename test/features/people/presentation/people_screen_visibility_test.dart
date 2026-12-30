@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -11,6 +13,7 @@ import 'package:ai_birthday/features/people/domain/models/person.dart';
 import 'package:ai_birthday/features/people/domain/models/relationship.dart';
 import 'package:ai_birthday/features/people/domain/models/tone.dart';
 import 'package:ai_birthday/features/people/presentation/people_screen.dart';
+import 'package:ai_birthday/shared/design_system/design_system.dart';
 
 import '../../../e2e/harness/test_harness.dart';
 
@@ -74,6 +77,69 @@ void main() {
       );
       await tester.pumpAndSettle();
     }
+
+    testWidgets('shows editorial skeletons while the people stream loads', (
+      tester,
+    ) async {
+      final controller = StreamController<List<Person>>();
+      addTearDown(controller.close);
+      tester.view.physicalSize = const Size(800, 1600);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            ...harness.providerOverrides,
+            peopleStreamProvider.overrideWith((ref) => controller.stream),
+          ],
+          child: const MaterialApp(home: PeopleScreen()),
+        ),
+      );
+      await tester.pump();
+
+      expect(find.byType(EditorialSkeletonCard), findsWidgets);
+
+      controller.add([buildPerson(hasBirthday: true)]);
+      await tester.pump();
+      await tester.pumpAndSettle();
+
+      expect(find.text('Test Person'), findsOneWidget);
+      expect(find.byType(EditorialSkeletonCard), findsNothing);
+    });
+
+    testWidgets('pulling the people list refreshes its local stream', (
+      tester,
+    ) async {
+      var streamSubscriptions = 0;
+      tester.view.physicalSize = const Size(800, 1600);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            ...harness.providerOverrides,
+            peopleStreamProvider.overrideWith((ref) {
+              streamSubscriptions++;
+              return Stream.value([buildPerson(hasBirthday: true)]);
+            }),
+          ],
+          child: const MaterialApp(home: PeopleScreen()),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(streamSubscriptions, 1);
+      expect(find.byType(RefreshIndicator), findsOneWidget);
+      await tester.drag(find.byType(ListView), const Offset(0, 420));
+      await tester.pump(const Duration(seconds: 1));
+      await tester.pumpAndSettle();
+
+      expect(streamSubscriptions, 2);
+    });
 
     testWidgets('contact without a birthday has no Message Studio menu item', (
       tester,

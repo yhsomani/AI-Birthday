@@ -130,7 +130,9 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
       ),
       body: AppResponsiveContainer(
         child: peopleAsync.when(
-          loading: () => const Center(child: CircularProgressIndicator()),
+          loading: () => const Center(
+            child: EditorialSkeletonList(itemCount: 4),
+          ),
           error: (error, stackTrace) => EmptyState(
             icon: Icons.cloud_off_outlined,
             title: 'Could not load birthdays',
@@ -184,8 +186,19 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
     final daysInMonth = BirthdayEngine.daysInMonth(month, year);
     final totalCells = lead + daysInMonth;
 
-    return SingleChildScrollView(
-      padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 16),
+    return RefreshIndicator(
+      semanticsLabel: 'Refresh calendar',
+      onRefresh: () async {
+        ref.invalidate(personListProvider);
+        try {
+          await ref.read(personListProvider.future);
+        } catch (_) {
+          // The AsyncValue error branch presents the failed refresh.
+        }
+      },
+      child: SingleChildScrollView(
+        physics: const AlwaysScrollableScrollPhysics(),
+        padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 16),
       child: EditorialCard(
         padding: const EdgeInsets.all(12),
         child: Column(
@@ -264,6 +277,7 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
             ),
           ],
         ),
+      ),
       ),
     );
   }

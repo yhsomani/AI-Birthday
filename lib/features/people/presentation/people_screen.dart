@@ -857,8 +857,19 @@ class _PeopleScreenState extends ConsumerState<PeopleScreen> {
                 Expanded(
                   child: filtered.isEmpty
                       ? _noSearchResults(trimmed)
-                      : ListView.separated(
-                          padding: const EdgeInsets.fromLTRB(
+                      : RefreshIndicator(
+                          semanticsLabel: 'Refresh people',
+                          onRefresh: () async {
+                            ref.invalidate(peopleStreamProvider);
+                            try {
+                              await ref.read(peopleStreamProvider.future);
+                            } catch (_) {
+                              // The AsyncValue error branch presents the failed refresh.
+                            }
+                          },
+                          child: ListView.separated(
+                            physics: const AlwaysScrollableScrollPhysics(),
+                            padding: const EdgeInsets.fromLTRB(
                             16,
                             8,
                             16,
@@ -987,12 +998,15 @@ class _PeopleScreenState extends ConsumerState<PeopleScreen> {
                               ),
                             );
                           },
+                          ),
                         ),
                 ),
               ],
             );
           },
-          loading: () => const Center(child: CircularProgressIndicator()),
+          loading: () => const Center(
+            child: EditorialSkeletonList(itemCount: 4),
+          ),
           error: (_, _) => EmptyState(
             icon: Icons.cloud_off_outlined,
             title: 'Could not load contacts',

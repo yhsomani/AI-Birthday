@@ -49,11 +49,8 @@ class HistoryScreen extends ConsumerWidget {
       body: AppResponsiveContainer(
         maxWidth: 720,
         child: draftsAsync.when(
-          loading: () => Center(
-            child: Semantics(
-              label: 'Loading activity',
-              child: CircularProgressIndicator(),
-            ),
+          loading: () => const Center(
+            child: EditorialSkeletonList(itemCount: 4),
           ),
           error: (_, _) => EmptyState(
             icon: Icons.cloud_off_outlined,
@@ -83,7 +80,9 @@ class HistoryScreen extends ConsumerWidget {
             }
 
             if (peopleAsync.isLoading) {
-              return const Center(child: CircularProgressIndicator());
+              return const Center(
+                child: EditorialSkeletonList(itemCount: 4),
+              );
             }
             if (peopleAsync.hasError) {
               return EmptyState(
@@ -138,8 +137,25 @@ class HistoryScreen extends ConsumerWidget {
               }
             }
 
-            return ListView.separated(
-              padding: const EdgeInsets.fromLTRB(
+            return RefreshIndicator(
+              semanticsLabel: 'Refresh activity',
+              onRefresh: () async {
+                ref.invalidate(draftsStreamProvider);
+                ref.invalidate(peopleStreamProvider);
+                ref.invalidate(latestHandoffsForDraftsProvider);
+                try {
+                  await Future.wait<Object?>([
+                    ref.read(draftsStreamProvider.future),
+                    ref.read(peopleStreamProvider.future),
+                    ref.read(latestHandoffsForDraftsProvider.future),
+                  ]);
+                } catch (_) {
+                  // The AsyncValue branches present failed refreshes.
+                }
+              },
+              child: ListView.separated(
+                physics: const AlwaysScrollableScrollPhysics(),
+                padding: const EdgeInsets.fromLTRB(
                 16,
                 16,
                 16,
@@ -356,6 +372,7 @@ class HistoryScreen extends ConsumerWidget {
                   ),
                 );
               },
+              ),
             );
           },
         ),
