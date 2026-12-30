@@ -49,12 +49,8 @@ class HistoryScreen extends ConsumerWidget {
       body: AppResponsiveContainer(
         maxWidth: 720,
         child: draftsAsync.when(
-          loading: () => Center(
-            child: Semantics(
-              label: 'Loading activity',
-              child: CircularProgressIndicator(),
-            ),
-          ),
+          loading: () =>
+              const Center(child: EditorialSkeletonList(itemCount: 4)),
           error: (_, _) => EmptyState(
             icon: Icons.cloud_off_outlined,
             title: 'Could not load activity',
@@ -83,7 +79,7 @@ class HistoryScreen extends ConsumerWidget {
             }
 
             if (peopleAsync.isLoading) {
-              return const Center(child: CircularProgressIndicator());
+              return const Center(child: EditorialSkeletonList(itemCount: 4));
             }
             if (peopleAsync.hasError) {
               return EmptyState(
@@ -98,7 +94,7 @@ class HistoryScreen extends ConsumerWidget {
               );
             }
             if (handoffsAsync.isLoading) {
-              return const Center(child: CircularProgressIndicator());
+              return const Center(child: EditorialSkeletonList(itemCount: 4));
             }
             if (handoffsAsync.hasError) {
               return EmptyState(
@@ -138,224 +134,242 @@ class HistoryScreen extends ConsumerWidget {
               }
             }
 
-            return ListView.separated(
-              padding: const EdgeInsets.fromLTRB(
-                16,
-                16,
-                16,
-                AppSpacing.bottomClearance,
-              ),
-              itemCount: drafts.length,
-              separatorBuilder: (_, _) => const SizedBox(height: 12),
-              itemBuilder: (context, index) {
-                final draft = drafts[index];
-                final person = peopleMap[draft.personId];
-                // The contact may have been deleted; say so instead of showing
-                // a placeholder name that reads like a real recipient.
-                final recipientName = person?.name ?? 'Removed contact';
-                final handoff =
-                    latestHandoffByDraft[draft.id] ??
-                    (draftCountsByBirthday[draft.birthdayId] == 1
-                        ? latestHandoffByDraft[draft.birthdayId]
-                        : null);
-                final sent = draft.status == DraftStatus.confirmedSent;
-                // Status chips use the palette's contrast-tested tone pairs so
-                // they stay legible in dark mode (audit 05 P1-3).
-                final colors = context.colors;
-                final statusTone =
-                    sent || handoff?.outcome == DeliveryOutcome.confirmed
-                    ? AppTone.success
-                    : handoff != null
-                    ? AppTone.warning
-                    : switch (draft.status) {
-                        DraftStatus.approvedForAutoSms => AppTone.info,
-                        DraftStatus.ready => AppTone.primary,
-                        DraftStatus.draft => AppTone.neutral,
-                        // confirmedSent is handled above via [sent].
-                        _ => AppTone.neutral,
-                      };
+            return RefreshIndicator(
+              semanticsLabel: 'Refresh activity',
+              onRefresh: () async {
+                ref.invalidate(draftsStreamProvider);
+                ref.invalidate(peopleStreamProvider);
+                ref.invalidate(latestHandoffsForDraftsProvider);
+                try {
+                  await Future.wait<Object?>([
+                    ref.read(draftsStreamProvider.future),
+                    ref.read(peopleStreamProvider.future),
+                    ref.read(latestHandoffsForDraftsProvider.future),
+                  ]);
+                } catch (_) {
+                  // The AsyncValue branches present failed refreshes.
+                }
+              },
+              child: ListView.separated(
+                physics: const AlwaysScrollableScrollPhysics(),
+                padding: const EdgeInsets.fromLTRB(
+                  16,
+                  16,
+                  16,
+                  AppSpacing.bottomClearance,
+                ),
+                itemCount: drafts.length,
+                separatorBuilder: (_, _) => const SizedBox(height: 12),
+                itemBuilder: (context, index) {
+                  final draft = drafts[index];
+                  final person = peopleMap[draft.personId];
+                  // The contact may have been deleted; say so instead of showing
+                  // a placeholder name that reads like a real recipient.
+                  final recipientName = person?.name ?? 'Removed contact';
+                  final handoff =
+                      latestHandoffByDraft[draft.id] ??
+                      (draftCountsByBirthday[draft.birthdayId] == 1
+                          ? latestHandoffByDraft[draft.birthdayId]
+                          : null);
+                  final sent = draft.status == DraftStatus.confirmedSent;
+                  // Status chips use the palette's contrast-tested tone pairs so
+                  // they stay legible in dark mode (audit 05 P1-3).
+                  final colors = context.colors;
+                  final statusTone =
+                      sent || handoff?.outcome == DeliveryOutcome.confirmed
+                      ? AppTone.success
+                      : handoff != null
+                      ? AppTone.warning
+                      : switch (draft.status) {
+                          DraftStatus.approvedForAutoSms => AppTone.info,
+                          DraftStatus.ready => AppTone.primary,
+                          DraftStatus.draft => AppTone.neutral,
+                          // confirmedSent is handled above via [sent].
+                          _ => AppTone.neutral,
+                        };
 
-                final (statusIcon, statusLabel) = sent
-                    ? (Icons.check_circle_outline, 'User Confirmed Sent')
-                    : handoff != null
-                    ? (Icons.open_in_new, _handoffLabel(handoff))
-                    : switch (draft.status) {
-                        DraftStatus.approvedForAutoSms => (
-                          Icons.alarm_on_outlined,
-                          'Auto-SMS Scheduled',
-                        ),
-                        DraftStatus.ready => (
-                          Icons.send_outlined,
-                          'Ready to Send',
-                        ),
-                        DraftStatus.draft => (
-                          Icons.edit_note_outlined,
-                          'Draft',
-                        ),
-                        _ => (Icons.edit_note_outlined, 'Draft'),
-                      };
+                  final (statusIcon, statusLabel) = sent
+                      ? (Icons.check_circle_outline, 'User Confirmed Sent')
+                      : handoff != null
+                      ? (Icons.open_in_new, _handoffLabel(handoff))
+                      : switch (draft.status) {
+                          DraftStatus.approvedForAutoSms => (
+                            Icons.alarm_on_outlined,
+                            'Auto-SMS Scheduled',
+                          ),
+                          DraftStatus.ready => (
+                            Icons.send_outlined,
+                            'Ready to Send',
+                          ),
+                          DraftStatus.draft => (
+                            Icons.edit_note_outlined,
+                            'Draft',
+                          ),
+                          _ => (Icons.edit_note_outlined, 'Draft'),
+                        };
 
-                return Card(
-                  elevation: 0,
-                  shape: RoundedRectangleBorder(
-                    side: BorderSide(
-                      color: Theme.of(context).colorScheme.outlineVariant,
+                  return Card(
+                    elevation: 0,
+                    shape: RoundedRectangleBorder(
+                      side: BorderSide(
+                        color: Theme.of(context).colorScheme.outlineVariant,
+                      ),
+                      borderRadius: AppRadius.roundedLg,
                     ),
-                    borderRadius: AppRadius.roundedLg,
-                  ),
-                  child: Padding(
-                    padding: const EdgeInsets.all(16),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Row(
-                          children: [
-                            CircleAvatar(
-                              radius: 18,
-                              child: Text(
-                                recipientName.isNotEmpty
-                                    ? recipientName[0].toUpperCase()
-                                    : '?',
-                                style: const TextStyle(
-                                  fontWeight: FontWeight.bold,
+                    child: Padding(
+                      padding: const EdgeInsets.all(16),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Row(
+                            children: [
+                              CircleAvatar(
+                                radius: 18,
+                                child: Text(
+                                  recipientName.isNotEmpty
+                                      ? recipientName[0].toUpperCase()
+                                      : '?',
+                                  style: const TextStyle(
+                                    fontWeight: FontWeight.bold,
+                                  ),
                                 ),
                               ),
-                            ),
-                            const SizedBox(width: 12),
-                            Expanded(
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Text(
-                                    recipientName,
-                                    style: const TextStyle(
-                                      fontWeight: FontWeight.bold,
-                                      fontSize: 16,
+                              const SizedBox(width: 12),
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(
+                                      recipientName,
+                                      style: const TextStyle(
+                                        fontWeight: FontWeight.bold,
+                                        fontSize: 16,
+                                      ),
                                     ),
-                                  ),
-                                  Text(
-                                    DateFormat.yMMMd().add_jm().format(
-                                      draft.updatedAt,
+                                    Text(
+                                      DateFormat.yMMMd().add_jm().format(
+                                        draft.updatedAt,
+                                      ),
+                                      style: Theme.of(
+                                        context,
+                                      ).textTheme.bodySmall,
                                     ),
-                                    style: Theme.of(
-                                      context,
-                                    ).textTheme.bodySmall,
-                                  ),
-                                ],
-                              ),
-                            ),
-                          ],
-                        ),
-                        const SizedBox(height: 8),
-                        Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 10,
-                            vertical: 4,
-                          ),
-                          decoration: BoxDecoration(
-                            color: statusTone.fill(colors),
-                            borderRadius: BorderRadius.circular(12),
-                          ),
-                          child: Wrap(
-                            crossAxisAlignment: WrapCrossAlignment.center,
-                            spacing: 4,
-                            runSpacing: 2,
-                            children: [
-                              Icon(
-                                statusIcon,
-                                size: 14,
-                                color: statusTone.label(colors),
-                              ),
-                              Text(
-                                statusLabel,
-                                style: TextStyle(
-                                  fontSize: 12,
-                                  fontWeight: FontWeight.bold,
-                                  color: statusTone.label(colors),
+                                  ],
                                 ),
                               ),
                             ],
                           ),
-                        ),
-                        const SizedBox(height: 12),
-                        Container(
-                          width: double.infinity,
-                          padding: const EdgeInsets.all(12),
-                          decoration: BoxDecoration(
-                            color: Theme.of(context)
-                                .colorScheme
-                                .surfaceContainerHighest
-                                .withValues(alpha: 0.35),
-                            borderRadius: BorderRadius.circular(8),
-                          ),
-                          child: Text(
-                            draft.body,
-                            style: Theme.of(context).textTheme.bodyMedium,
-                          ),
-                        ),
-
-                        const SizedBox(height: 12),
-                        Wrap(
-                          alignment: WrapAlignment.end,
-                          spacing: 8,
-                          runSpacing: 4,
-                          children: [
-                            TextButton.icon(
-                              onPressed: () async {
-                                try {
-                                  await Clipboard.setData(
-                                    ClipboardData(text: draft.body),
-                                  );
-                                  await ref
-                                      .read(deliveryEventsRepositoryProvider)
-                                      .recordOutcome(
-                                        birthdayId: draft.birthdayId,
-                                        draftId: draft.id,
-                                        channel: DeliveryChannel.clipboard,
-                                        outcome: DeliveryOutcome.copied,
-                                        at: DateTime.now(),
-                                      );
-                                  if (!context.mounted) return;
-                                  HapticFeedback.lightImpact();
-                                  ScaffoldMessenger.of(context).showSnackBar(
-                                    const SnackBar(
-                                      content: Text(
-                                        'Message copied to clipboard!',
-                                      ),
-                                      duration: Duration(seconds: 2),
-                                    ),
-                                  );
-                                } catch (_) {
-                                  if (!context.mounted) return;
-                                  ScaffoldMessenger.of(context).showSnackBar(
-                                    const SnackBar(
-                                      content: Text(
-                                        'The message could not be recorded as copied.',
-                                      ),
-                                    ),
-                                  );
-                                }
-                              },
-                              icon: const Icon(Icons.copy, size: 16),
-                              label: const Text('Copy'),
+                          const SizedBox(height: 8),
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 10,
+                              vertical: 4,
                             ),
-                            if (person != null)
-                              FilledButton.tonalIcon(
-                                onPressed: () {
-                                  context.push(
-                                    '/message-studio/${draft.birthdayId}',
-                                  );
+                            decoration: BoxDecoration(
+                              color: statusTone.fill(colors),
+                              borderRadius: BorderRadius.circular(12),
+                            ),
+                            child: Wrap(
+                              crossAxisAlignment: WrapCrossAlignment.center,
+                              spacing: 4,
+                              runSpacing: 2,
+                              children: [
+                                Icon(
+                                  statusIcon,
+                                  size: 14,
+                                  color: statusTone.label(colors),
+                                ),
+                                Text(
+                                  statusLabel,
+                                  style: TextStyle(
+                                    fontSize: 12,
+                                    fontWeight: FontWeight.bold,
+                                    color: statusTone.label(colors),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                          const SizedBox(height: 12),
+                          Container(
+                            width: double.infinity,
+                            padding: const EdgeInsets.all(12),
+                            decoration: BoxDecoration(
+                              color: Theme.of(context)
+                                  .colorScheme
+                                  .surfaceContainerHighest
+                                  .withValues(alpha: 0.35),
+                              borderRadius: BorderRadius.circular(8),
+                            ),
+                            child: Text(
+                              draft.body,
+                              style: Theme.of(context).textTheme.bodyMedium,
+                            ),
+                          ),
+
+                          const SizedBox(height: 12),
+                          Wrap(
+                            alignment: WrapAlignment.end,
+                            spacing: 8,
+                            runSpacing: 4,
+                            children: [
+                              TextButton.icon(
+                                onPressed: () async {
+                                  try {
+                                    await Clipboard.setData(
+                                      ClipboardData(text: draft.body),
+                                    );
+                                    await ref
+                                        .read(deliveryEventsRepositoryProvider)
+                                        .recordOutcome(
+                                          birthdayId: draft.birthdayId,
+                                          draftId: draft.id,
+                                          channel: DeliveryChannel.clipboard,
+                                          outcome: DeliveryOutcome.copied,
+                                          at: DateTime.now(),
+                                        );
+                                    if (!context.mounted) return;
+                                    HapticFeedback.lightImpact();
+                                    ScaffoldMessenger.of(context).showSnackBar(
+                                      const SnackBar(
+                                        content: Text(
+                                          'Message copied to clipboard!',
+                                        ),
+                                        duration: Duration(seconds: 2),
+                                      ),
+                                    );
+                                  } catch (_) {
+                                    if (!context.mounted) return;
+                                    ScaffoldMessenger.of(context).showSnackBar(
+                                      const SnackBar(
+                                        content: Text(
+                                          'The message could not be recorded as copied.',
+                                        ),
+                                      ),
+                                    );
+                                  }
                                 },
-                                icon: const Icon(Icons.open_in_new, size: 16),
-                                label: const Text('Studio'),
+                                icon: const Icon(Icons.copy, size: 16),
+                                label: const Text('Copy'),
                               ),
-                          ],
-                        ),
-                      ],
+                              if (person != null)
+                                FilledButton.tonalIcon(
+                                  onPressed: () {
+                                    context.push(
+                                      '/message-studio/${draft.birthdayId}',
+                                    );
+                                  },
+                                  icon: const Icon(Icons.open_in_new, size: 16),
+                                  label: const Text('Studio'),
+                                ),
+                            ],
+                          ),
+                        ],
+                      ),
                     ),
-                  ),
-                );
-              },
+                  );
+                },
+              ),
             );
           },
         ),

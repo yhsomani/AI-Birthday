@@ -27,270 +27,281 @@ class DashboardScreen extends ConsumerWidget {
     final theme = Theme.of(context);
 
     return Scaffold(
-      body: CustomScrollView(
-        slivers: [
-          // Collapsing command-center header: the large title shrinks into a
-          // pinned toolbar as the feed scrolls, instead of eating vertical
-          // space forever (dashboard sliver refactor).
-          SliverAppBar.large(
-            pinned: true,
-            // Default M3 two-state styling is used: headlineMedium while the
-            // header is expanded, titleLarge once it shrinks into the pinned
-            // toolbar (no style params — setting any would freeze both states
-            // to one size in this Flutter).
-            title: const Text('Birthday Autopilot'),
-            actions: [
-              const SettingsActionButton(),
-              IconButton(
-                icon: const Icon(Icons.person_add_outlined),
-                tooltip: 'Add Birthday Contact',
-                onPressed: () {
-                  HapticFeedback.lightImpact();
-                  context.push('/people/add');
-                },
-              ),
-            ],
-          ),
-          birthdaysAsync.when(
-            data: (birthdays) {
-              return peopleAsync.when(
-                loading: () => SliverFillRemaining(
-                  child: Center(
-                    child: Semantics(
-                      label: 'Loading birthdays',
-                      child: CircularProgressIndicator(),
-                    ),
-                  ),
+      body: RefreshIndicator(
+        semanticsLabel: 'Refresh birthdays',
+        onRefresh: () => _refreshDashboard(ref),
+        child: CustomScrollView(
+          physics: const AlwaysScrollableScrollPhysics(),
+          slivers: [
+            // Collapsing command-center header: the large title shrinks into a
+            // pinned toolbar as the feed scrolls, instead of eating vertical
+            // space forever (dashboard sliver refactor).
+            SliverAppBar.large(
+              pinned: true,
+              // Default M3 two-state styling is used: headlineMedium while the
+              // header is expanded, titleLarge once it shrinks into the pinned
+              // toolbar (no style params — setting any would freeze both states
+              // to one size in this Flutter).
+              title: const Text('Birthday Autopilot'),
+              actions: [
+                const SettingsActionButton(),
+                IconButton(
+                  icon: const Icon(Icons.person_add_outlined),
+                  tooltip: 'Add Birthday Contact',
+                  onPressed: () {
+                    HapticFeedback.lightImpact();
+                    context.push('/people/add');
+                  },
                 ),
-                error: (err, stack) => SliverFillRemaining(
-                  child: EmptyState(
-                    icon: Icons.cloud_off_outlined,
-                    title: 'Could not load contacts',
-                    message: 'Your birthday data is safe.',
-                    action: TextButton.icon(
-                      onPressed: () => ref.invalidate(peopleStreamProvider),
-                      icon: const Icon(Icons.refresh),
-                      label: const Text('Try again'),
-                    ),
+              ],
+            ),
+            birthdaysAsync.when(
+              data: (birthdays) {
+                return peopleAsync.when(
+                  loading: () => const SliverFillRemaining(
+                    child: Center(child: EditorialSkeletonList(itemCount: 4)),
                   ),
-                ),
-                data: (people) {
-                  final peopleMap = {for (final p in people) p.id: p};
-                  final now = DateTime.now();
-
-                  // Categorize birthdays
-                  final todayBirthdays = <Birthday>[];
-                  final upcomingBirthdays = <Birthday>[];
-                  final actionNeededBirthdays = <Birthday>[];
-
-                  // ⚡ Bolt: Partition celebrateToday during the single pass to avoid O(M*N) nested .where() and .contains() iterations later
-                  final celebrateToday = <Birthday>[];
-
-                  for (final b in birthdays) {
-                    final person = peopleMap[b.personId];
-                    if (person == null) continue;
-                    if (person.isLeapDayBirthday &&
-                        person.leapDayResolution == null) {
-                      continue;
-                    }
-                    final days = b.daysUntil(now);
-                    if (days == 0) {
-                      todayBirthdays.add(b);
-                      if (b.status != BirthdayStatus.completed) {
-                        actionNeededBirthdays.add(b);
-                      } else {
-                        // A person who needs action appears once, under Action Needed,
-                        // not again in Today's Birthdays (dashboard duplicate fix).
-                        // ⚡ Bolt: Partition completed todays directly to avoid O(M*N) .contains filter
-                        celebrateToday.add(b);
-                      }
-                    } else if (days > 0 && days <= 7) {
-                      upcomingBirthdays.add(b);
-                      if (b.status == BirthdayStatus.reminderDue ||
-                          b.status == BirthdayStatus.messageNotPrepared ||
-                          b.status == BirthdayStatus.messageDrafted ||
-                          // A handed-off birthday awaiting the user's confirmation
-                          // stays actionable inside the 1-7d window (audit 03 AC2).
-                          b.status == BirthdayStatus.handedOff ||
-                          b.status == BirthdayStatus.failed) {
-                        actionNeededBirthdays.add(b);
-                      }
-                    } else if (days > 7 && days <= 30) {
-                      upcomingBirthdays.add(b);
-                    }
-                  }
-
-                  return SliverPadding(
-                    padding: const EdgeInsets.fromLTRB(
-                      16,
-                      12,
-                      16,
-                      AppSpacing.bottomClearance,
-                    ),
-                    sliver: SliverToBoxAdapter(
-                      child: AppResponsiveContainer(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.stretch,
-                          children: [
-                            // 1. Above-The-Fold Command Center Summary (What / Why / Next)
-                            _buildCommandHeader(
-                              context,
-                              todayCount: todayBirthdays.length,
-                              actionNeededCount: actionNeededBirthdays.length,
-                              totalTracked: people.length,
-                            ),
-                            const SizedBox(height: AppSpacing.lg),
-
-                            // 2. Action Needed Section (High-Intent Next Steps)
-                            if (actionNeededBirthdays.isNotEmpty) ...[
-                              AppSectionHeader(
-                                title: 'Action Needed',
-                                count: actionNeededBirthdays.length,
-                                isAccent: true,
-                              ),
-                              const SizedBox(height: AppSpacing.xs),
-                              ...actionNeededBirthdays.map((b) {
-                                final person = peopleMap[b.personId]!;
-                                return _buildActionCard(
-                                  context,
-                                  ref,
-                                  b,
-                                  person,
-                                );
-                              }),
-                              const SizedBox(height: AppSpacing.lg),
-                            ],
-
-                            // 3. Today's Celebrations Section
-                            if (celebrateToday.isNotEmpty) ...[
-                              AppSectionHeader(
-                                title: "Today's Birthdays",
-                                count: celebrateToday.length,
-                                isAccent: true,
-                              ),
-                              const SizedBox(height: AppSpacing.xs),
-                              ...celebrateToday.map((b) {
-                                final person = peopleMap[b.personId]!;
-                                return _buildCelebrationCard(
-                                  context,
-                                  ref,
-                                  b,
-                                  person,
-                                  isToday: true,
-                                );
-                              }),
-                              const SizedBox(height: AppSpacing.lg),
-                            ],
-
-                            // 4. Upcoming Timeline Section
-                            AppSectionHeader(
-                              title: 'Upcoming Birthdays',
-                              count: upcomingBirthdays.length,
-                            ),
-                            const SizedBox(height: AppSpacing.xs),
-                            if (upcomingBirthdays.isEmpty)
-                              Card(
-                                child: Padding(
-                                  padding: const EdgeInsets.all(AppSpacing.xl),
-                                  child: Column(
-                                    children: [
-                                      Icon(
-                                        Icons.event_available_outlined,
-                                        size: 32,
-                                        color: theme.colorScheme.primary,
-                                      ),
-                                      const SizedBox(height: AppSpacing.sm),
-                                      Text(
-                                        'No birthdays in the next 30 days',
-                                        style: theme.textTheme.titleMedium,
-                                        textAlign: TextAlign.center,
-                                      ),
-                                      const SizedBox(height: AppSpacing.xs),
-                                      Text(
-                                        'Your full calendar is still available, or review your people if a birthday is missing.',
-                                        style: TextStyle(
-                                          color: theme
-                                              .colorScheme
-                                              .onSurfaceVariant,
-                                        ),
-                                        textAlign: TextAlign.center,
-                                      ),
-                                      const SizedBox(height: AppSpacing.md),
-                                      OutlinedButton.icon(
-                                        onPressed: () =>
-                                            context.go('/calendar'),
-                                        icon: const Icon(
-                                          Icons.calendar_month_outlined,
-                                        ),
-                                        label: const Text('Open calendar'),
-                                      ),
-                                      TextButton(
-                                        onPressed: () => context.go('/people'),
-                                        child: const Text('Review people'),
-                                      ),
-                                    ],
-                                  ),
-                                ),
-                              )
-                            else
-                              ...upcomingBirthdays.take(5).map((b) {
-                                final person = peopleMap[b.personId]!;
-                                return _buildCelebrationCard(
-                                  context,
-                                  ref,
-                                  b,
-                                  person,
-                                  isToday: false,
-                                );
-                              }),
-                            if (upcomingBirthdays.length > 5)
-                              Align(
-                                alignment: Alignment.centerRight,
-                                child: TextButton.icon(
-                                  onPressed: () => context.go('/calendar'),
-                                  icon: const Icon(
-                                    Icons.calendar_month_outlined,
-                                  ),
-                                  label: const Text('See all birthdays'),
-                                ),
-                              ),
-                            const SizedBox(height: AppSpacing.lg),
-
-                            // 5. Quick Actions Bar
-                            _buildQuickActions(context),
-                            const SizedBox(height: AppSpacing.xl),
-                          ],
-                        ),
+                  error: (err, stack) => SliverFillRemaining(
+                    child: EmptyState(
+                      icon: Icons.cloud_off_outlined,
+                      title: 'Could not load contacts',
+                      message: 'Your birthday data is safe.',
+                      action: TextButton.icon(
+                        onPressed: () => ref.invalidate(peopleStreamProvider),
+                        icon: const Icon(Icons.refresh),
+                        label: const Text('Try again'),
                       ),
                     ),
-                  );
-                },
-              );
-            },
-            loading: () => SliverFillRemaining(
-              child: Center(
-                child: Semantics(
-                  label: 'Loading birthdays',
-                  child: CircularProgressIndicator(),
+                  ),
+                  data: (people) {
+                    final peopleMap = {for (final p in people) p.id: p};
+                    final now = DateTime.now();
+
+                    // Categorize birthdays
+                    final todayBirthdays = <Birthday>[];
+                    final upcomingBirthdays = <Birthday>[];
+                    final actionNeededBirthdays = <Birthday>[];
+
+                    // ⚡ Bolt: Partition celebrateToday during the single pass to avoid O(M*N) nested .where() and .contains() iterations later
+                    final celebrateToday = <Birthday>[];
+
+                    for (final b in birthdays) {
+                      final person = peopleMap[b.personId];
+                      if (person == null) continue;
+                      if (person.isLeapDayBirthday &&
+                          person.leapDayResolution == null) {
+                        continue;
+                      }
+                      final days = b.daysUntil(now);
+                      if (days == 0) {
+                        todayBirthdays.add(b);
+                        if (b.status != BirthdayStatus.completed) {
+                          actionNeededBirthdays.add(b);
+                        } else {
+                          // A person who needs action appears once, under Action Needed,
+                          // not again in Today's Birthdays (dashboard duplicate fix).
+                          // ⚡ Bolt: Partition completed todays directly to avoid O(M*N) .contains filter
+                          celebrateToday.add(b);
+                        }
+                      } else if (days > 0 && days <= 7) {
+                        upcomingBirthdays.add(b);
+                        if (b.status == BirthdayStatus.reminderDue ||
+                            b.status == BirthdayStatus.messageNotPrepared ||
+                            b.status == BirthdayStatus.messageDrafted ||
+                            // A handed-off birthday awaiting the user's confirmation
+                            // stays actionable inside the 1-7d window (audit 03 AC2).
+                            b.status == BirthdayStatus.handedOff ||
+                            b.status == BirthdayStatus.failed) {
+                          actionNeededBirthdays.add(b);
+                        }
+                      } else if (days > 7 && days <= 30) {
+                        upcomingBirthdays.add(b);
+                      }
+                    }
+
+                    return SliverPadding(
+                      padding: const EdgeInsets.fromLTRB(
+                        16,
+                        12,
+                        16,
+                        AppSpacing.bottomClearance,
+                      ),
+                      sliver: SliverToBoxAdapter(
+                        child: AppResponsiveContainer(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: [
+                              // 1. Above-The-Fold Command Center Summary (What / Why / Next)
+                              _buildCommandHeader(
+                                context,
+                                todayCount: todayBirthdays.length,
+                                actionNeededCount: actionNeededBirthdays.length,
+                                totalTracked: people.length,
+                              ),
+                              const SizedBox(height: AppSpacing.lg),
+
+                              // 2. Action Needed Section (High-Intent Next Steps)
+                              if (actionNeededBirthdays.isNotEmpty) ...[
+                                AppSectionHeader(
+                                  title: 'Action Needed',
+                                  count: actionNeededBirthdays.length,
+                                  isAccent: true,
+                                ),
+                                const SizedBox(height: AppSpacing.xs),
+                                ...actionNeededBirthdays.map((b) {
+                                  final person = peopleMap[b.personId]!;
+                                  return _buildActionCard(
+                                    context,
+                                    ref,
+                                    b,
+                                    person,
+                                  );
+                                }),
+                                const SizedBox(height: AppSpacing.lg),
+                              ],
+
+                              // 3. Today's Celebrations Section
+                              if (celebrateToday.isNotEmpty) ...[
+                                AppSectionHeader(
+                                  title: "Today's Birthdays",
+                                  count: celebrateToday.length,
+                                  isAccent: true,
+                                ),
+                                const SizedBox(height: AppSpacing.xs),
+                                ...celebrateToday.map((b) {
+                                  final person = peopleMap[b.personId]!;
+                                  return _buildCelebrationCard(
+                                    context,
+                                    ref,
+                                    b,
+                                    person,
+                                    isToday: true,
+                                  );
+                                }),
+                                const SizedBox(height: AppSpacing.lg),
+                              ],
+
+                              // 4. Upcoming Timeline Section
+                              AppSectionHeader(
+                                title: 'Upcoming Birthdays',
+                                count: upcomingBirthdays.length,
+                              ),
+                              const SizedBox(height: AppSpacing.xs),
+                              if (upcomingBirthdays.isEmpty)
+                                Card(
+                                  child: Padding(
+                                    padding: const EdgeInsets.all(
+                                      AppSpacing.xl,
+                                    ),
+                                    child: Column(
+                                      children: [
+                                        Icon(
+                                          Icons.event_available_outlined,
+                                          size: 32,
+                                          color: theme.colorScheme.primary,
+                                        ),
+                                        const SizedBox(height: AppSpacing.sm),
+                                        Text(
+                                          'No birthdays in the next 30 days',
+                                          style: theme.textTheme.titleMedium,
+                                          textAlign: TextAlign.center,
+                                        ),
+                                        const SizedBox(height: AppSpacing.xs),
+                                        Text(
+                                          'Your full calendar is still available, or review your people if a birthday is missing.',
+                                          style: TextStyle(
+                                            color: theme
+                                                .colorScheme
+                                                .onSurfaceVariant,
+                                          ),
+                                          textAlign: TextAlign.center,
+                                        ),
+                                        const SizedBox(height: AppSpacing.md),
+                                        OutlinedButton.icon(
+                                          onPressed: () =>
+                                              context.go('/calendar'),
+                                          icon: const Icon(
+                                            Icons.calendar_month_outlined,
+                                          ),
+                                          label: const Text('Open calendar'),
+                                        ),
+                                        TextButton(
+                                          onPressed: () =>
+                                              context.go('/people'),
+                                          child: const Text('Review people'),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                )
+                              else
+                                ...upcomingBirthdays.take(5).map((b) {
+                                  final person = peopleMap[b.personId]!;
+                                  return _buildCelebrationCard(
+                                    context,
+                                    ref,
+                                    b,
+                                    person,
+                                    isToday: false,
+                                  );
+                                }),
+                              if (upcomingBirthdays.length > 5)
+                                Align(
+                                  alignment: Alignment.centerRight,
+                                  child: TextButton.icon(
+                                    onPressed: () => context.go('/calendar'),
+                                    icon: const Icon(
+                                      Icons.calendar_month_outlined,
+                                    ),
+                                    label: const Text('See all birthdays'),
+                                  ),
+                                ),
+                              const SizedBox(height: AppSpacing.lg),
+
+                              // 5. Quick Actions Bar
+                              _buildQuickActions(context),
+                              const SizedBox(height: AppSpacing.xl),
+                            ],
+                          ),
+                        ),
+                      ),
+                    );
+                  },
+                );
+              },
+              loading: () => const SliverFillRemaining(
+                child: Center(child: EditorialSkeletonList(itemCount: 4)),
+              ),
+              error: (err, _) => SliverFillRemaining(
+                child: EmptyState(
+                  icon: Icons.cloud_off_outlined,
+                  title: 'Could not load birthdays',
+                  message: 'Your saved data has not been deleted.',
+                  action: TextButton.icon(
+                    onPressed: () => ref.invalidate(birthdaysStreamProvider),
+                    icon: const Icon(Icons.refresh),
+                    label: const Text('Try again'),
+                  ),
                 ),
               ),
             ),
-            error: (err, _) => SliverFillRemaining(
-              child: EmptyState(
-                icon: Icons.cloud_off_outlined,
-                title: 'Could not load birthdays',
-                message: 'Your saved data has not been deleted.',
-                action: TextButton.icon(
-                  onPressed: () => ref.invalidate(birthdaysStreamProvider),
-                  icon: const Icon(Icons.refresh),
-                  label: const Text('Try again'),
-                ),
-              ),
-            ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
+  }
+
+  Future<void> _refreshDashboard(WidgetRef ref) async {
+    ref.invalidate(birthdaysStreamProvider);
+    ref.invalidate(peopleStreamProvider);
+    try {
+      await Future.wait<Object?>([
+        ref.read(birthdaysStreamProvider.future),
+        ref.read(peopleStreamProvider.future),
+      ]);
+    } catch (_) {
+      // The existing AsyncValue error states surface refresh failures.
+    }
   }
 
   /// Structural Command Header establishing What, Who, and Why with crisp editorial styling.

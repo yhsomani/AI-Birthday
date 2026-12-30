@@ -439,7 +439,7 @@ Evidence: backend/hosting/README.md, [app.ts](backend/hosting/src/app.ts), [dele
 | No upcoming in 30 days | "No birthdays in the next 30 days" | [IMPLEMENTED] |
 | Calendar empty | "No birthdays yet" + "Add Birthday Contact"; jump-to-today | [IMPLEMENTED] |
 | Stale/deleted/orphan item | Recoverable screen (ERR-003); History shows "Removed contact" | [IMPLEMENTED] |
-| Loading skeleton / fake-zero avoidance | Skeleton/shimmer is not implemented (D3-I-153); spinner only | [NOT IMPLEMENTED] |
+| Loading skeleton / fake-zero avoidance | Shared editorial skeletons cover Dashboard, People, Calendar and Activity first-load states; operation-level actions retain progress indicators | [PARTIAL] |
 
 ### 4.10 J-09 Configure the AI provider `[PROPOSED ID]`
 
@@ -571,8 +571,8 @@ Module sub-tables follow in registry order. Level labels: module, feature, sub, 
 
 | ID | Level | Feature / function | Status | Evidence | Issues | Note |
 |---|---|---|---|---|---|---|
-| `ONB` | module | Onboarding | [IMPLEMENTED] | [onboarding_screen.dart](lib/features/onboarding/presentation/onboarding_screen.dart) · tests: [onboarding_screen_test.dart](test/features/onboarding/presentation/onboarding_screen_test.dart) | A1-018, A1-025 | Onboarding copy says reminders are scheduled but reminders are off by default and onboarding requests no permission (A1-018, open). Page dots have no semantics (A1-025). |
-| `ONB-FLOW` | feature | ↳ Intro, skip and start flows | [IMPLEMENTED] | [onboarding_screen.dart](lib/features/onboarding/presentation/onboarding_screen.dart) · tests: none | A1-018, A1-025 |  |
+| `ONB` | module | Onboarding | [IMPLEMENTED] | [onboarding_screen.dart](lib/features/onboarding/presentation/onboarding_screen.dart) · tests: [onboarding_screen_test.dart](test/features/onboarding/presentation/onboarding_screen_test.dart) | A1-018 | Onboarding copy says reminders are scheduled but reminders are off by default and onboarding requests no permission (A1-018, open). Page progress exposes Step N of 3 semantics and is covered by widget tests. |
+| `ONB-FLOW` | feature | ↳ Intro, skip and start flows | [IMPLEMENTED] | [onboarding_screen.dart](lib/features/onboarding/presentation/onboarding_screen.dart) · tests: [onboarding_screen_test.dart](test/features/onboarding/presentation/onboarding_screen_test.dart) | A1-018 |  |
 | `ONB-GATE` | feature | ↳ First-run persistence and routing gate | [IMPLEMENTED] | [router.dart](lib/app/router.dart), [credential_storage.dart](lib/core/security/credential_storage.dart) +1 · tests: [widget_test.dart](test/widget_test.dart) +2 | A1-023, A3-010, A3-026 | Registry test mapping corrected: shell_test.dart does not test the redirect; coverage is the widget_test "redirects to onboarding on first run" case and onboarding_flag_resilience_test (A3 audit delta). … |
 
 #### NAV — Navigation shell
@@ -1171,7 +1171,7 @@ The definitive feature specifications (legacy source: `docs/product-blueprint/de
 | ID | Contract (summary) | Registry | Status | Current-code note |
 |---|---|---|---|---|
 | F-001 | Schema validation and reviewed transactional migration at init; never silently fall back to in-memory storage; blocked recovery offers export/diagnostics | `DB-STARTUP-RECOVERY`, `CORE-DB`, `DB-SCHEMA-MIGRATION` | [PARTIAL] | 10 s preflight and retry screen exist; memory fallback only under `FLUTTER_TEST`; no export/diagnostics from the recovery screen |
-| F-002 | Short, skippable value/privacy onboarding; no permission or remote write; user reaches the manual path first | `ONB-FLOW` | [IMPLEMENTED] | Copy overstates reminders (A1-018); page dots have no semantics (A1-025) |
+| F-002 | Short, skippable value/privacy onboarding; no permission or remote write; user reaches the manual path first | `ONB-FLOW` | [IMPLEMENTED] | Copy overstates reminders (A1-018); page progress semantics are implemented and tested. |
 | F-003 | Navigation shell and deep links; unknown routes reveal nothing; unsaved draft prompt on back | `NAV`, `NAV-NOT-FOUND`, `NAV-NOTIFICATION-DEEPLINK` | [PARTIAL] | Four tabs plus Settings route; not-found screen; notification deep link not registered if redirected to onboarding; Studio back-prompt unverified |
 | F-010 | Create Person atomically with one occurrence or nothing; E.164 under approved policy | `PEOPLE-CRUD` | [IMPLEMENTED] | E.164 is DEC-028 `[OPEN]`; phone accepted as 6–20 chars |
 | F-011 | Version-checked edit with occurrence reconciliation; stale-version conflict handled | `PEOPLE-CRUD` | [PARTIAL] | Version increments once per save; conflict policy unspecified; see FR-002 |
@@ -1184,7 +1184,7 @@ The definitive feature specifications (legacy source: `docs/product-blueprint/de
 | F-020 | Deterministic annual occurrence from birthday, cycle year, leap policy, recipient timezone with device fallback; invalid explicit zone is not "absent" | `BIRTH-CALC`, `BIRTH-TIMEZONE` | [PARTIAL] | Invalid stored zone throws (DEC-029) |
 | F-023 | Required Feb 28/Mar 1 choice for every Feb 29 Person; missing legacy choice blocks scheduling and prompts repair | `BIRTH-LEAP-RESOLUTION`, `PEOPLE-LEAP-REPAIR` | [PARTIAL] | Choice persisted, validated and used everywhere; legacy rows are skipped and no repair prompt (A1-013) |
 | F-024 | Timezone/local-midnight reconciliation; recompute on resume, OS timezone change and day change | `BIRTH-MIDNIGHT-REFRESH`, `REM-TIMEZONE-RECONCILE` | [PARTIAL] | Local-midnight timer and Dart resume only |
-| F-030 | Dashboard today/action/upcoming from canonical data; loading never shown as empty; parity with Calendar/History | `DASH` | [PARTIAL] | Sections implemented; skeleton loading not implemented |
+| F-030 | Dashboard today/action/upcoming from canonical data; loading never shown as empty; parity with Calendar/History | `DASH` | [PARTIAL] | Sections implemented; editorial skeletons cover the first-load birthday and people streams |
 | F-031 | Calendar month/date view with day list, today navigation, full-date accessibility labels; no overflow at large font | `CAL`, `CAL-DAY-SHEET`, `CAL-MONTH-NAV` | [IMPLEMENTED] | "Turns N" can show N ≤ 0 before birth year (A1-031) |
 | F-032 | Action prioritisation and overdue recovery (rank today, due, failed, upcoming; snooze only if approved) | `DASH-ACTION-CARD` | [PARTIAL] | Action Needed section; no ranking or snooze |
 | F-033 | Every empty or error state offers an accessible next action; no dark patterns | `DASH`, `CAL`, `HISTORY` | [IMPLEMENTED] | Empty states with actions (J-08) |
@@ -1303,7 +1303,7 @@ Rows whose legacy statement no longer matches the product, kept as history.
 | F-092 | Export full local user data as a versioned archive with manifest | Absent | FR-005 | [NOT IMPLEMENTED] |
 | D1-I-0088 | Five primary destinations (Dashboard, People, Calendar, History, Settings) | Code has four tabs; Settings is a pushed route (CF-D1-002) | §7.1 | [DEPRECATED] |
 | D1-I-0103 | Canonical status vocabulary ("Ready to review", "AI locked", "Outcome not confirmed", …) | UI uses a different set (§7.7) | §7.7 | [DEPRECATED] as current copy |
-| D3-I-153 | Skeleton/shimmer loading placeholders | Reusable `EditorialSkeleton` exists; adoption remains incomplete | Some screens still use spinners | [PARTIAL] |
+| D3-I-153 | Skeleton/shimmer loading placeholders | Reusable `EditorialSkeleton` is integrated into Dashboard, People, Calendar and Activity first-load states | Operation-level progress indicators remain screen-specific | [PARTIAL] |
 | D3-I-154 | 720 dp maximum content width on tablets | `AppResponsiveContainer` constrains the main content surfaces | Device matrix unverified | [IMPLEMENTED] source |
 
 ## 7. UX and accessibility requirements
@@ -1401,9 +1401,9 @@ The app now has a canonical token package and shared responsive components. Comp
 
 **Rules.** Material 3 (`useMaterial3`), light and dark with `ThemeMode.system`. Typography: **Bricolage Grotesque** (display) and **Outfit** (body), bundled assets with no network fetch (redistribution-licence evidence is not in the sources: UNVERIFIED). Solid cards and borders instead of gradients. Minimum touch target 48 dp (buttons, icon buttons, inputs). Semantic section headers (`AppSectionHeader`: 12 sp uppercase, header semantics). Destructive actions use `colorScheme.error` background with `onError` foreground (D4-011-02) `[PARTIAL]`: a raw `Colors.red` remains in [automatic_sms_card.dart](lib/features/settings/presentation/widgets/automatic_sms_card.dart) (line 269).
 
-**Shared components:** `EditorialCard`, `CelebrationCard`, `CountdownChip` ("Today", "Tomorrow", "In N days", "In N months"), `AppSectionHeader`, `AppBottomSheet`, `EditorialEmptyState`, `EditorialErrorState`, `EditorialSkeleton`, `AppResponsiveContainer` (720 dp default maximum), and `ResponsiveActionBar` (in `lib/shared/design_system/`). Loading states are not yet uniformly migrated to skeletons.
+**Shared components:** `EditorialCard`, `CelebrationCard`, `CountdownChip` ("Today", "Tomorrow", "In N days", "In N months"), `AppSectionHeader`, `AppBottomSheet`, `EditorialEmptyState`, `EditorialErrorState`, `EditorialSkeleton`, `AppResponsiveContainer` (720 dp default maximum), and `ResponsiveActionBar` (in `lib/shared/design_system/`). Editorial skeletons cover first-load states in Dashboard, People, Calendar and Activity; short operation-level actions retain progress indicators. `AppBottomSheet` uses the native Material 3 drag handle. Scrollable data views expose pull-to-refresh that re-queries local streams and does not imply cloud sync. The responsive tab shell, onboarding `PageView`/step progress and themed SnackBars are existing implementations. Swipe-to-dismiss is not applied to person rows because deletion requires explicit confirmation and the current undo contract is limited; a speed dial is not used while a screen has one primary floating action. Carousel-style content is not added where a standard list better serves the task.
 
-**Semantic states required** (legacy 12): neutral, selected, info, success, warning, error, destructive, locked, unavailable, offline, stale, generating. Implemented `AppTone` covers six (neutral, primary, info, success, warning, danger); locked/offline/stale/generating are expressed per screen, not as tokens `[PARTIAL]`. Motion is restrained; reduced-motion behavior has widget coverage but still needs device/accessibility review. No confetti or busy animation for deletion, entitlement or send truth. `EditorialSkeleton`, the 720 dp content constraint, and the canonical token package now exist; broad adoption and removal of compatibility wrappers remain `[PARTIAL]`.
+**Semantic states required** (legacy 12): neutral, selected, info, success, warning, error, destructive, locked, unavailable, offline, stale, generating. Implemented `AppTone` covers six (neutral, primary, info, success, warning, danger); locked/offline/stale/generating are expressed per screen, not as tokens `[PARTIAL]`. Motion is restrained; reduced-motion behavior has widget coverage but still needs device/accessibility review. No confetti or busy animation for deletion, entitlement or send truth. `EditorialSkeleton`, the 720 dp content constraint, and the canonical token package now exist; migration of remaining screen-specific states and removal of compatibility wrappers remain `[PARTIAL]`.
 
 ### 7.4a Typography, spacing and visual rules (legacy design specification)
 
@@ -1457,7 +1457,7 @@ Rule set (legacy source: `docs/visibility-audit.md`, removed; recoverable from G
 | DISABLED | relevant but not usable now | Generate while drafting |
 | CONDITIONAL | visible only if a condition holds | Action Needed section, tone controls, reminder leads |
 | LOCKED | visible but needs entitlement or setup | AI writing without entitlement; Cloud Backup without sign-in |
-| LOADING | temporary while data resolves | spinners (no skeletons) |
+| LOADING | temporary while data resolves | Shared skeletons for list/feed first loads; progress indicators for short-running operations |
 | EMPTY | feature exists, no data | People, History, Calendar, Dashboard empty states |
 | ERROR | normal UI replaced or augmented by recovery | AI failure banner |
 | SUCCESS | UI changes after completion | Sent → Confirm Sent → Completed |
@@ -1499,12 +1499,12 @@ Fourteen distinct rendered surfaces: nine Flutter surfaces (including the not-fo
 
 | ID | Surface / route | Purpose and state sources | Actions → destinations | Data / API | Status, edge cases, evidence |
 |---|---|---|---|---|---|
-| SCR-001 | Onboarding `/onboarding` | Three-page introduction; secure completion flag | ACT-001 Continue/Skip/Get Started; add/import onramps | Secure storage; contacts path after explicit selection | [IMPLEMENTED] source; finish-write failure not surfaced; page dots lack semantics (A1-025); [screen](lib/features/onboarding/presentation/onboarding_screen.dart) |
-| SCR-002 | Today `/dashboard` | Today, action-needed and upcoming birthday summaries from people/birthday streams | Add person; open birthday/person Studio; open Settings; select shell tab | Drift streams; lifecycle state | [IMPLEMENTED]; loading/error/empty states exist (error "Could not load contacts" + Try again); no skeleton; [screen](lib/features/dashboard/presentation/dashboard_screen.dart) |
-| SCR-003 | People `/people` | Live people list, search and filters; import/export entry points | ACT-003 search/filter; ACT-004 import; ACT-005 delete/undo; add/edit; ACT-024 export | Persons repository; contacts permission; CSV parser/share | [IMPLEMENTED]; permission refusal and invalid rows have explicit branches; no "needs birthday" filter; [screen](lib/features/people/presentation/people_screen.dart) |
+| SCR-001 | Onboarding `/onboarding` | Three-page introduction; secure completion flag | ACT-001 Continue/Skip/Get Started; add/import onramps | Secure storage; contacts path after explicit selection | [IMPLEMENTED] source; finish-write failure not surfaced; page progress semantics are implemented and tested; [screen](lib/features/onboarding/presentation/onboarding_screen.dart) |
+| SCR-002 | Today `/dashboard` | Today, action-needed and upcoming birthday summaries from people/birthday streams | Add person; open birthday/person Studio; open Settings; select shell tab | Drift streams; lifecycle state | [IMPLEMENTED]; loading/error/empty states; editorial skeleton on first load; pull-to-refresh re-queries local birthday and people streams; [screen](lib/features/dashboard/presentation/dashboard_screen.dart) |
+| SCR-003 | People `/people` | Live people list, search and filters; import/export entry points | ACT-003 search/filter; ACT-004 import; ACT-005 delete/undo; add/edit; ACT-024 export | Persons repository; contacts permission; CSV parser/share | [IMPLEMENTED]; permission refusal and invalid rows have explicit branches; editorial skeleton on first load; pull-to-refresh re-queries the local people stream; no "needs birthday" filter; [screen](lib/features/people/presentation/people_screen.dart) |
 | SCR-004 | Person Form `/people/add`, `/people/edit/:id` | New/edit recipient fields, validation, save/discard state | ACT-002 save; ACT-026 resolve unsaved discard; ACT-028 set auto-prepare preference | PersonService, validator, repositories, birthday lifecycle | [IMPLEMENTED]; one `Person` model (earlier "model type differs" was refuted, A1-008 is a duplicate repository); the auto-prepare toggle is hidden when the flag is off and never triggers preparation; [screen](lib/features/people/presentation/person_form_screen.dart) |
-| SCR-005 | Calendar `/calendar` | Month grid and selected-day detail | ACT-006 change month/open date; open person-linked Studio | Birthday and Person streams | [IMPLEMENTED]; leap/timezone and device-date changes are edge cases (A1-014); [screen](lib/features/calendar/presentation/calendar_screen.dart) |
-| SCR-006 | Activity `/history` | Drafts and delivery-event history | ACT-027 open history entry / return to Studio | MessageDrafts, DeliveryEvents | [IMPLEMENTED]; handoff and confirmed-sent are distinct; title "Activity"; no filters; [screen](lib/features/history/presentation/history_screen.dart) |
+| SCR-005 | Calendar `/calendar` | Month grid and selected-day detail | ACT-006 change month/open date; open person-linked Studio | Birthday and Person streams | [IMPLEMENTED]; editorial skeleton on first load; pull-to-refresh re-queries the local people stream; leap/timezone and device-date changes are edge cases (A1-014); [screen](lib/features/calendar/presentation/calendar_screen.dart) |
+| SCR-006 | Activity `/history` | Drafts and delivery-event history | ACT-027 open history entry / return to Studio | MessageDrafts, DeliveryEvents | [IMPLEMENTED]; editorial skeleton covers drafts, contacts and delivery-history loading; pull-to-refresh re-queries local activity streams; handoff and confirmed-sent are distinct; no filters; [screen](lib/features/history/presentation/history_screen.dart) |
 | SCR-007 | Message Studio `/message-studio/:birthdayId`, `/message-studio/person/:personId` | Recipient/birthday context, editable draft, AI and channel controls | ACT-007 edit/autosave; ACT-008 AI/retry; ACT-009 rewrite; ACT-010 handoff; ACT-011 explicit confirmation | Drafts/Birthdays/People/Jobs; Gemini or Nano; external intent/share | [IMPLEMENTED] with typed error states; missing target, stale cycle, missing phone, locked AI and external launch failures handled; dispose does not flush (A2-024); [screen](lib/features/message_studio/presentation/message_studio_screen.dart) |
 | SCR-008 | Settings `/settings` above the shell | Reminders, auth, AI key, entitlement, backup, SMS settings and onboarding replay | ACT-012 reminders; ACT-013 auth; ACT-014 purchase; ACT-015 backup; ACT-016 restore; ACT-017 SMS gate; ACT-022 open; ACT-023 replay | Secure storage, local settings, Firebase Auth/Firestore, Play verifier | [PARTIAL]; integrations vary; automatic SMS defaults off; help tiles without `onTap`; no in-app deletion (A3-003); [screen](lib/features/settings/presentation/settings_screen.dart) |
 | SCR-009 | Not found (router errorBuilder) | Requested path and route back to dashboard | Return to dashboard | Router only | [IMPLEMENTED]; "Screen not found" + "Back to dashboard"; [router](lib/app/router.dart) |
@@ -1562,7 +1562,7 @@ Thirty interaction patterns; each groups a user goal, not every repeated tap. St
 | State | Required behaviour | Current |
 |---|---|---|
 | Empty list | Explain and offer add/import | [IMPLEMENTED] ("Add Birthday Contact") |
-| Loading | Indicate loading, not empty | [PARTIAL] (spinner; no skeleton) |
+| Loading | Indicate loading, not empty | [PARTIAL] (shared skeletons on Dashboard, People, Calendar and Activity; progress indicators remain for short operations) |
 | Error | Message and retry | [IMPLEMENTED] ("Could not load contacts", Try again) |
 | Saving | Disable duplicate submits; show progress | [IMPLEMENTED] |
 | Validation error | Field-level, input kept | [IMPLEMENTED] |
@@ -1608,7 +1608,7 @@ Seven acceptance items (legacy definitive UX §8; D2-007-22) apply to every jour
 | 6 | The core manual journey needs no permission except for the chosen optional action | onboarding requests none; reminders/contacts at point of use | [IMPLEMENTED] |
 | 7 | Static, widget and physical-device accessibility checks are all required; one layer is not proof of the others | static and widget only | [PARTIAL] |
 
-Known defects: onboarding page dots have no semantics (A1-025); `EmptyState` uses `Semantics`; `AppSectionHeader` has header semantics; touch targets are 48 dp by theme. No accessibility conformance is claimed (§7.5).
+Known defects: `EmptyState` uses `Semantics`; `AppSectionHeader` has header semantics; touch targets are 48 dp by theme. No accessibility conformance is claimed (§7.5).
 
 ### 7.14 Superseded UX specifications
 
@@ -1616,7 +1616,7 @@ Known defects: onboarding page dots have no semantics (A1-025); `EmptyState` use
 |---|---|---|
 | D1-I-0088 | Five primary destinations incl. Settings | Four tabs plus a Settings route (§7.1) |
 | D1-I-0103 | Canonical status vocabulary as shipped copy | Shipped copy differs (§7.7) |
-| D3-I-153 | Skeleton/shimmer placeholders | Not implemented (§7.4) |
+| D3-I-153 | Skeleton/shimmer placeholders | Partially implemented on Dashboard, People, Calendar and Activity (§7.4) |
 | D3-I-154 | 720 dp max content width | Not implemented (§7.4) |
 | D3-I-111 | Snackbar "…as sent! 🎉" and "Yes, Message Sent!" | Replaced by "Celebration confirmed as sent by you." and "Yes, I Sent It" |
 
