@@ -130,41 +130,57 @@ class EditorialSkeletonCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final palette = context.colors;
-    return Container(
-      constraints: BoxConstraints(minHeight: height),
-      padding: const EdgeInsets.all(AppSpace.md),
-      decoration: BoxDecoration(
-        color: palette.surface,
-        borderRadius: AppRadius.roundedMd,
-        border: Border.all(color: palette.border, width: 1),
-      ),
-      child: const Row(
-        children: [
-          EditorialSkeletonBox(
-            width: 40,
-            height: 40,
-            borderRadius: AppRadius.pill,
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final compact =
+            constraints.hasBoundedWidth && constraints.maxWidth < 180;
+        return Container(
+          constraints: BoxConstraints(minHeight: height),
+          padding: const EdgeInsets.all(AppSpace.md),
+          decoration: BoxDecoration(
+            color: palette.surface,
+            borderRadius: AppRadius.roundedMd,
+            border: Border.all(color: palette.border, width: 1),
           ),
-          SizedBox(width: AppSpace.md),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                EditorialSkeletonLine(widthFactor: 0.55, height: 15),
-                SizedBox(height: AppSpace.sm),
-                EditorialSkeletonLine(widthFactor: 0.38, height: 12),
-              ],
-            ),
-          ),
-          SizedBox(width: AppSpace.sm),
-          EditorialSkeletonBox(
-            width: 64,
-            height: 28,
-            borderRadius: AppRadius.sm,
-          ),
-        ],
-      ),
+          child: compact
+              ? const Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    EditorialSkeletonLine(widthFactor: 0.72, height: 15),
+                    SizedBox(height: AppSpace.sm),
+                    EditorialSkeletonLine(widthFactor: 0.48, height: 12),
+                  ],
+                )
+              : const Row(
+                  children: [
+                    EditorialSkeletonBox(
+                      width: 40,
+                      height: 40,
+                      borderRadius: AppRadius.pill,
+                    ),
+                    SizedBox(width: AppSpace.md),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          EditorialSkeletonLine(widthFactor: 0.55, height: 15),
+                          SizedBox(height: AppSpace.sm),
+                          EditorialSkeletonLine(widthFactor: 0.38, height: 12),
+                        ],
+                      ),
+                    ),
+                    SizedBox(width: AppSpace.sm),
+                    EditorialSkeletonBox(
+                      width: 64,
+                      height: 28,
+                      borderRadius: AppRadius.sm,
+                    ),
+                  ],
+                ),
+        );
+      },
     );
   }
 }
@@ -187,16 +203,19 @@ class EditorialSkeletonList extends StatelessWidget {
     return Semantics(
       label: semanticLabel ?? context.l10n.commonLoading,
       child: ExcludeSemantics(
-        child: SingleChildScrollView(
-          padding: padding,
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              for (var i = 0; i < itemCount; i++) ...[
-                const EditorialSkeletonCard(),
-                if (i < itemCount - 1) const SizedBox(height: AppSpace.sm),
+        child: SizedBox(
+          width: double.infinity,
+          child: SingleChildScrollView(
+            padding: padding,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                for (var i = 0; i < itemCount; i++) ...[
+                  const EditorialSkeletonCard(),
+                  if (i < itemCount - 1) const SizedBox(height: AppSpace.sm),
+                ],
               ],
-            ],
+            ),
           ),
         ),
       ),

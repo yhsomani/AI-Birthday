@@ -141,6 +141,42 @@ void main() {
   );
 
   testWidgets(
+    'EditorialSkeletonList adapts inside the responsive container at narrow width',
+    (tester) async {
+      tester.view.physicalSize = const Size(320, 568);
+      tester.view.devicePixelRatio = 3.0;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: AppTheme.light,
+          home: MediaQuery(
+            data: const MediaQueryData(
+              textScaler: TextScaler.linear(2),
+              disableAnimations: true,
+            ),
+            child: const Scaffold(
+              body: AppResponsiveContainer(
+                child: Center(child: EditorialSkeletonList(itemCount: 2)),
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pump();
+
+      final card = find.byType(EditorialSkeletonCard).first;
+      expect(tester.getSize(card).width, lessThan(180));
+      expect(
+        find.descendant(of: card, matching: find.byType(Row)),
+        findsNothing,
+      );
+      expect(tester.takeException(), isNull);
+    },
+  );
+
+  testWidgets(
     'EditorialSkeletonList respects disableAnimations and renders without overflow at 320x568',
     (tester) async {
       tester.view.physicalSize = const Size(320, 568);
