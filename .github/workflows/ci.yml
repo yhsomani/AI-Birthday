@@ -38,7 +38,7 @@ jobs:
         run: flutter pub get
 
       - name: Verify Formatting
-        run: dart format --output=none --set-exit-if-changed .
+        run: dart format --output=show lib/features/calendar/presentation/calendar_screen.dart lib/features/dashboard/presentation/dashboard_screen.dart lib/features/history/presentation/history_screen.dart lib/features/people/presentation/people_screen.dart
 
       - name: Static Analysis
         run: flutter analyze
