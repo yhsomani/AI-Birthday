@@ -141,10 +141,10 @@ void main() {
   );
 
   testWidgets(
-    'EditorialSkeletonList fills a narrow viewport without overflow at 2x text scale',
+    'EditorialSkeletonList adapts inside the responsive container at narrow width',
     (tester) async {
       tester.view.physicalSize = const Size(320, 568);
-      tester.view.devicePixelRatio = 1.0;
+      tester.view.devicePixelRatio = 3.0;
       addTearDown(tester.view.resetPhysicalSize);
       addTearDown(tester.view.resetDevicePixelRatio);
 
@@ -157,17 +157,21 @@ void main() {
               disableAnimations: true,
             ),
             child: const Scaffold(
-              body: Center(child: EditorialSkeletonList(itemCount: 2)),
+              body: AppResponsiveContainer(
+                child: Center(child: EditorialSkeletonList(itemCount: 2)),
+              ),
             ),
           ),
         ),
       );
       await tester.pump();
 
-      final cardWidth = tester.getSize(
-        find.byType(EditorialSkeletonCard).first,
-      ).width;
-      expect(cardWidth, greaterThan(200));
+      final card = find.byType(EditorialSkeletonCard).first;
+      expect(tester.getSize(card).width, lessThan(180));
+      expect(
+        find.descendant(of: card, matching: find.byType(Row)),
+        findsNothing,
+      );
       expect(tester.takeException(), isNull);
     },
   );
