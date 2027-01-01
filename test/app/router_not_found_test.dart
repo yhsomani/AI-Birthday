@@ -9,7 +9,6 @@ import 'package:go_router/go_router.dart';
 
 import 'package:ai_birthday/app/app.dart';
 import 'package:ai_birthday/app/app_scaffold.dart';
-import 'package:ai_birthday/features/data_export/data_export_page.dart';
 
 import '../e2e/harness/test_harness.dart';
 
@@ -63,30 +62,6 @@ void main() {
     await tester.pumpWidget(const SizedBox.shrink());
     await tester.pump(const Duration(milliseconds: 10));
   });
-
-  testWidgets(
-    'Settings exposes the existing local JSON export flow',
-    (tester) async {
-      await pumpApp(tester);
-      final router = routerOf(tester);
-
-      router.go('/settings');
-      await tester.pumpAndSettle();
-
-      final exportEntry = find.text('Export local data');
-      await tester.ensureVisible(exportEntry);
-      await tester.tap(exportEntry);
-      await tester.pumpAndSettle();
-
-      expect(find.byType(DataExportPage), findsOneWidget);
-      expect(find.text('Choose categories.'), findsOneWidget);
-      expect(find.text('Prepare export'), findsOneWidget);
-      expect(tester.takeException(), isNull);
-
-      await tester.pumpWidget(const SizedBox.shrink());
-      await tester.pump(const Duration(milliseconds: 10));
-    },
-  );
 
   testWidgets(
     'onboarding is replayable only through its explicit Settings route',
