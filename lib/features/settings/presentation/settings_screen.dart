@@ -1535,19 +1535,6 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                   ),
                   const Divider(height: 1),
                   ListTile(
-                    leading: const Icon(Icons.file_download_outlined),
-                    title: const Text('Export local data'),
-                    subtitle: const Text(
-                      'Save selected people, birthdays, drafts, reminders and history as a JSON file.',
-                    ),
-                    trailing: const Icon(Icons.arrow_forward_ios, size: 14),
-                    onTap: () {
-                      HapticFeedback.lightImpact();
-                      context.push('/settings/data-export');
-                    },
-                  ),
-                  const Divider(height: 1),
-                  ListTile(
                     leading: const Icon(Icons.support_agent_outlined),
                     title: const Text('Verified support'),
                     subtitle: const Text(
