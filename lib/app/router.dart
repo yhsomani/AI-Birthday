@@ -9,6 +9,7 @@ import 'package:ai_birthday/app/providers.dart';
 import 'package:ai_birthday/core/security/credential_storage.dart';
 import 'package:ai_birthday/features/calendar/presentation/calendar_screen.dart';
 import 'package:ai_birthday/features/dashboard/presentation/dashboard_screen.dart';
+import 'package:ai_birthday/features/data_export/data_export_screen.dart';
 import 'package:ai_birthday/features/history/presentation/history_screen.dart';
 import 'package:ai_birthday/features/message_studio/presentation/message_studio_screen.dart';
 import 'package:ai_birthday/features/onboarding/application/onboarding_gate.dart';
@@ -31,6 +32,7 @@ abstract final class AppRoutes {
   static const String calendar = '/calendar';
   static const String history = '/history';
   static const String settings = '/settings';
+  static const String dataExport = '/settings/data-export';
 
   static String peopleEdit(String id) => '/people/edit/$id';
   static String studioForBirthday(String birthdayId) =>
@@ -121,6 +123,11 @@ GoRouter createAppRouter([
         path: AppRoutes.settings,
         parentNavigatorKey: _rootNavigatorKey,
         builder: (context, state) => const SettingsScreen(),
+      ),
+      GoRoute(
+        path: AppRoutes.dataExport,
+        parentNavigatorKey: _rootNavigatorKey,
+        builder: (context, state) => const DataExportScreen(),
       ),
 
       // Bottom Navigation / Rail Stateful Shell
