@@ -1,9 +1,9 @@
 {
   "schema_version": 1,
   "repository": "yhsomani/AI-Birthday",
-  "snapshot_sha": "c4aace1613d86df7d8863aaccb3c94f4d1dff394",
-  "snapshot_note": "c4aace16 + uncommitted fixes (working-tree snapshot; flutter 653, functions 91, hosting 12 tests passing)",
-  "review_date": "2026-11-25",
+  "snapshot_sha": "084585ac73269d936f64b26a966f107eecd692ab",
+  "snapshot_note": "Main source snapshot 2026-12-30 (schema v10); CI run 52711567878: Flutter 747, Functions 101, Firestore emulator 27, Hosting/build and both Android release APK jobs passed. Registry statuses remain source-presence claims; see the dated revalidation in IMPLEMENTATION.md.",
+  "review_date": "2027-01-02",
   "policy": {
     "implementation": "implementation_status describes repository source presence and is not production/runtime proof",
     "verification": "source paths and test locations are evidence references, not proof every test passed",
