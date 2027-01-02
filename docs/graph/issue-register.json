@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "note": "Machine issue register revalidated against current source/tests on 2027-01-02. FIXED means the stated defect is corrected in the audited main baseline and covered by the cited test, not deployed. Branch-only changes (for example dashboard copy) are not marked FIXED until the audit branch CI passes.",
+  "note": "Machine issue register revalidated against current source/tests on 2027-01-02. FIXED means the stated defect is corrected in the audited main baseline and covered by the cited test, not deployed. Branch-only changes (for example dashboard copy and Calendar boundary coverage) are not marked FIXED until audit-branch CI passes.",
   "issues": [
     {
       "id": "A1-001",
@@ -99,7 +99,7 @@
       "id": "A1-008",
       "severity": "P2",
       "feature": "People data layer",
-      "title": "Two Drift persistence stacks on persons: DriftPeopleStore (written by PersonService, read by personListProvider → Calendar) and DriftPeopleRepository ",
+      "title": "Historic duplicate People adapter finding; current provider graph uses one PeopleRepository adapter",
       "resolution": "FIXED",
       "evidence": [
         "lib/features/people/data/person_providers.dart",
