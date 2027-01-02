@@ -2,7 +2,7 @@
   "schema_version": 1,
   "repository": "yhsomani/AI-Birthday",
   "snapshot_sha": "084585ac73269d936f64b26a966f107eecd692ab",
-  "snapshot_note": "Main source snapshot 2026-12-30 (schema v10); CI run 52711567878: Flutter 747, Functions 101, Firestore emulator 27, Hosting/build and both Android release APK jobs passed. Registry statuses remain source-presence claims; see the dated revalidation in IMPLEMENTATION.md.",
+  "snapshot_note": "Main source snapshot 2026-12-30 (schema v10); CI run 52711567878: Flutter 747, Functions 101, Firestore emulator 27, Hosting/build and both Android release APK jobs passed. Audit-branch changes and docs updates require their own CI run; registry statuses remain source-presence claims.",
   "review_date": "2027-01-02",
   "policy": {
     "implementation": "implementation_status describes repository source presence and is not production/runtime proof",
@@ -148,7 +148,7 @@
       "spec": [
         "PRODUCT.md §16.7 (legacy SSOT §15)"
       ],
-      "note": "Today, Action Needed and Upcoming Birthdays are distinct sections. Only the first five upcoming birthdays are shown inline; when more exist, the See all birthdays action routes to Calendar. This behavior is covered by dashboard_visibility_test.dart. Copy correction to avoid implying automatic preparation is on the audit branch and awaits its CI run.",
+      "note": "Upcoming Birthdays shows five entries inline and exposes See all birthdays when additional entries exist. Automatic preparation copy correction is on the audit branch and awaits CI.",
       "confidence": "HIGH",
       "issues": [
         "A1-001",
@@ -208,7 +208,7 @@
         "test/features/people/presentation/people_screen_delete_test.dart"
       ],
       "spec": [],
-      "note": "Create, edit, soft-delete and Snackbar Undo use the same PersonService/PeopleRepository boundary. Restore failures are logged and surfaced to the user. Soft-deleted profile PII retention and purge timing remain an open product/privacy decision (A1-011).",
+      "note": "Clear semantics are implemented through PersonService and the active DriftPeopleRepository. Restore failures are logged and surfaced; soft-deleted profile PII retention remains a product/privacy decision.",
       "confidence": "HIGH",
       "issues": [
         "A1-004",
@@ -334,7 +334,7 @@
         "PRODUCT.md §16.7 (legacy SSOT §8)",
         "PRODUCT.md §16.7 (legacy SSOT §14)"
       ],
-      "note": "Occurrence date persisted as yyyy-MM-dd text (schema v7); lifecycle compares calendar y/m/d (A1-001 fixed). Open: duplicate/dead date logic (A1-014), nullable leap_day_resolution without backfill (A1-013), no resume/timezone trigger for lifecycle refresh (A1-027).",
+      "note": "Occurrence dates are persisted as yyyy-MM-dd calendar dates (schema v10); lifecycle compares calendar y/m/d. Legacy leap-day rows without a choice remain suppressed until user resolution (A1-013).",
       "confidence": "HIGH",
       "issues": [
         "A1-001",
@@ -380,7 +380,7 @@
         "test/core/database/app_database_migration_test.dart"
       ],
       "spec": [],
-      "note": "Was BROKEN for persons with a timezone (date round-trip rolled over on every refresh, deleting drafts). Fixed in working tree: calendar-date text column + y/m/d comparison; lifecycle self-heals duplicate rows instead of throwing StateError (A1-009). Rollover still deletes non-confirmed drafts (A1-028, UNCONFIRMED impact).",
+      "note": "Current occurrence rollover is calendar-date based (schema v10); same-cycle duplicate rows are reconciled, and the schema enforces UNIQUE(person_id, cycle_year). Resume/time-zone lifecycle refresh remains a separate open item (A1-027).",
       "confidence": "HIGH",
       "issues": [
         "A1-001",
@@ -1355,7 +1355,7 @@
         "test/core/database/app_database_migration_test.dart"
       ],
       "spec": [],
-      "note": "Was BROKEN (A1-001); fixed with v6->v7 migration and calendar-date comparison; PersonService._birthdayFor/DriftPeopleStore occurrenceChanged compare calendar days.",
+      "note": "Fixed with v6-to-v7 calendar-date migration; PersonService and the active DriftPeopleRepository compare calendar dates during rollover.",
       "confidence": "HIGH",
       "issues": [
         "A1-001",
@@ -1948,7 +1948,7 @@
     {
       "id": "CORE-DB",
       "parent": "CORE",
-      "name": "Drift/SQLite schema v7 and migrations",
+      "name": "Drift/SQLite schema v10 and migrations",
       "implementation_status": "implemented",
       "verification": "code-audit verified (A1-A4) and fix verified by automated tests in the working tree (flutter 653, functions 91, hosting 12 passing); device/runtime not verified",
       "source": [
@@ -1959,7 +1959,7 @@
         "test/core/database/app_database_migration_test.dart"
       ],
       "spec": [],
-      "note": "Schema version 7 (was 6 in audit baseline). Unencrypted plain SQLite (A3-037).",
+      "note": "Schema version 10; v9-to-v10 migration adds deleted_at tombstones to birthdays and message drafts. Birthday uniqueness is UNIQUE(person_id, cycle_year); no declared SQL foreign keys.",
       "confidence": "HIGH",
       "issues": [
         "A1-016",
@@ -2225,7 +2225,7 @@
         "test/core/database/drift_repositories_test.dart"
       ],
       "spec": [],
-      "note": "Historical duplicate-adapter finding is resolved: this node is unreachable in the current source graph. Only one PeopleRepository adapter is wired (DriftPeopleRepository in features/people/data); core/database/drift_repositories.dart contains birthday, draft, job and delivery adapters. One Person domain model is re-exported through people/domain/person.dart.",
+      "note": "Historical duplicate-adapter finding is resolved: one PeopleRepository adapter is active. The old DriftPeopleStore path is not in the current provider graph.",
       "confidence": "HIGH",
       "issues": [
         "A1-022"
@@ -2246,7 +2246,7 @@
         "test/features/people/application/person_service_clear_and_import_test.dart"
       ],
       "spec": [],
-      "note": "copyWith clear flags; fixed DriftPeopleStore.save null-column upsert (A1-004).",
+      "note": "copyWith clear flags plus nullToAbsent:false upsert in the active DriftPeopleRepository preserve explicit clearing semantics (A1-004).",
       "confidence": "HIGH",
       "issues": [
         "A1-004"
@@ -2702,7 +2702,7 @@
         "test/features/jobs/application/ai_job_handler_test.dart"
       ],
       "spec": [],
-      "note": "message_drafts.revision (schema v7) incremented by saveDraftAndUpdateBirthday; stale check uses revision (A2-004). Cloud restore does not carry draft revision.",
+      "note": "message_drafts.revision (schema v10) increments in saveDraftAndUpdateBirthday and is used for stale-write checks (A2-004). Cloud restore does not carry draft revision.",
       "confidence": "HIGH",
       "issues": [
         "A2-001",
