@@ -103,12 +103,11 @@
         "test/security/credential_storage_test.dart"
       ],
       "spec": [],
-      "note": "Registry test mapping corrected: shell_test.dart does not test the redirect; coverage is the widget_test \"redirects to onboarding on first run\" case and onboarding_flag_resilience_test (A3 audit delta). OnboardingGate (router.dart) now caches completion in memory and re-reads while not completed; secure-storage read error is distinguished from missing (A3-010 fixed). Residual: a Keystore read failure is treated as onboarding complete. Redirect guards onboarding only; completed users can still open /onboarding (A3-026).",
+      "note": "Redirect permits onboarding only for first-run users or the explicit replay=true route; test/app/router_not_found_test.dart covers replay and completed-user redirect. Secure-storage read failure continues to use the documented recovery policy (A3-010).",
       "confidence": "HIGH",
       "issues": [
         "A1-023",
-        "A3-010",
-        "A3-026"
+        "A3-010"
       ]
     },
     {
@@ -126,11 +125,10 @@
         "test/widget_test.dart"
       ],
       "spec": [],
-      "note": "Unknown routes hit _NotFoundScreen (English only). No inbound deep-link intent filters. See NAV-NOTIFICATION-DEEPLINK, NAV-ROUTE-COLLISION.",
+      "note": "Unknown routes render _NotFoundScreen and provide a route back to Dashboard. Shell has four primary destinations plus the Settings root route. Inbound OS deep-link intent filters are not present; notification taps are handled by AppScaffold.",
       "confidence": "MEDIUM",
       "issues": [
         "A1-023",
-        "A3-026",
         "A3-027",
         "A3-033"
       ]
@@ -150,7 +148,7 @@
       "spec": [
         "PRODUCT.md §16.7 (legacy SSOT §15)"
       ],
-      "note": "Birthday occurrence is now a yyyy-MM-dd calendar date (schema v7, A1-001 fixed) so rebuilds no longer trigger perpetual rollover; duplicate birthday rows self-heal (A1-009). Open: copy \"Messages will be prepared ahead\" with no autoPrepare trigger (A1-012); only 5 upcoming shown (A1-033); unreachable completed-status branch (A1-032).",
+      "note": "Today, Action Needed and Upcoming Birthdays are distinct sections. Only the first five upcoming birthdays are shown inline; when more exist, the See all birthdays action routes to Calendar. This behavior is covered by dashboard_visibility_test.dart. Copy correction to avoid implying automatic preparation is on the audit branch and awaits its CI run.",
       "confidence": "HIGH",
       "issues": [
         "A1-001",
@@ -159,8 +157,7 @@
         "A1-013",
         "A1-025",
         "A1-028",
-        "A1-032",
-        "A1-033"
+        "A1-032"
       ]
     },
     {
@@ -181,15 +178,13 @@
         "PRODUCT.md §16.7 (legacy SSOT §7)",
         "PRODUCT.md §16.7 (legacy SSOT §18)"
       ],
-      "note": "Parent feature; see children for per-capability status. Two Drift people persistence stacks remain (A1-008, open).",
+      "note": "One active PeopleRepository adapter is wired through peopleRepositoryProvider; PersonService uses the same interface. CRUD, search, import, delete and Undo behavior are covered by the feature test suites.",
       "confidence": "MEDIUM",
       "issues": [
         "A1-004",
         "A1-005",
         "A1-006",
-        "A1-008",
         "A1-011",
-        "A1-019",
         "A1-020",
         "A1-024",
         "A1-025"
@@ -213,15 +208,13 @@
         "test/features/people/presentation/people_screen_delete_test.dart"
       ],
       "spec": [],
-      "note": "Clear semantics for phone/email/notes/facts fixed (A1-004) incl. DriftPeopleStore.save null-column upsert. Gaps: undo exists only on the SnackBar although the delete dialog says undo is available at any time (A1-011/A1-019); soft-deleted person PII (and confirmed drafts) is never purged - product decision outstanding.",
+      "note": "Create, edit, soft-delete and Snackbar Undo use the same PersonService/PeopleRepository boundary. Restore failures are logged and surfaced to the user. Soft-deleted profile PII retention and purge timing remain an open product/privacy decision (A1-011).",
       "confidence": "HIGH",
       "issues": [
         "A1-004",
-        "A1-008",
         "A1-009",
         "A1-010",
         "A1-011",
-        "A1-019",
         "A1-022"
       ]
     },
@@ -408,7 +401,7 @@
         "test/features/calendar/presentation/calendar_screen_test.dart"
       ],
       "spec": [],
-      "note": "Local _resolvedDate duplicates engine leap logic (A1-014); shows \"turns N\" with N<=0 for years before birth (A1-031).",
+      "note": "Calendar month/day navigation resolves recurring and leap-day birthdays. Age labels are omitted when the viewed occurrence year precedes the recorded birth year; the audit branch adds a regression test for this boundary, pending CI.",
       "confidence": "MEDIUM",
       "issues": [
         "A1-014",
@@ -522,13 +515,11 @@
       "spec": [
         "PRODUCT.md §16.7 (legacy SSOT §16)"
       ],
-      "note": "message_studio_screen.dart is 2,059 lines in the working tree (GAP-03 figure ~1,487 stale; 1,873 at HEAD per A2).",
+      "note": "One MessageStudioScreen serves both person and birthday routes. Loading failures show retry instead of a permanent spinner; preferred-channel actions are not duplicated. Current stateful screen remains oversized and warrants behavior-preserving decomposition.",
       "confidence": "MEDIUM",
       "issues": [
-        "A2-023",
         "A2-028",
         "A2-029",
-        "A2-030",
         "A2-034"
       ]
     },
@@ -546,7 +537,7 @@
         "test/features/message_studio/presentation/message_studio_a2_test.dart"
       ],
       "spec": [],
-      "note": "Draft revision guard added (message_drafts.revision, schema v7); see STUDIO-DRAFT-REVISION-GUARD. No empty-body draft is created on open/pause (A2-003 fixed).",
+      "note": "Draft revision guard and lifecycle autosave are implemented. A failed save now offers Save now and a confirmed Discard edits path (A2-024 revalidated). The screen does not synchronously flush work from dispose; preserve this as separate lifecycle/reliability debt.",
       "confidence": "HIGH",
       "issues": [
         "A2-001",
@@ -615,8 +606,6 @@
       "issues": [
         "A2-019",
         "A2-020",
-        "A2-021",
-        "A2-033",
         "A2-035"
       ]
     },
@@ -633,12 +622,11 @@
         "test/ai/user_gemini_api_provider_test.dart"
       ],
       "spec": [],
-      "note": "Gemini key sent only in x-goog-api-key header; never logged or put in job payloads/backups (A2/A3 verified). Underlying HttpClient request not cancelled on timeout (A2-020). Key TextField lacks enableSuggestions/autocorrect false (A3-021).",
+      "note": "Gemini key is sent only in the x-goog-api-key header and excluded from logs, job payloads and backups. Settings key entry disables suggestions, autocorrect and personalized IME learning (A3-021 revalidated). The underlying HttpClient request is not cancelled on timeout (A2-020).",
       "confidence": "MEDIUM",
       "issues": [
         "A2-020",
-        "A2-035",
-        "A3-021"
+        "A2-035"
       ]
     },
     {
@@ -673,11 +661,9 @@
       "spec": [
         "PRODUCT.md §16.7 (legacy SSOT §21)"
       ],
-      "note": "",
+      "note": "User-controlled prompt values (name, facts, draft and style request) escape angle brackets before insertion into untrusted-data delimiters; delimiter-injection regression cases are in ai_prompt_builder_test.dart.",
       "confidence": "MEDIUM",
-      "issues": [
-        "A2-033"
-      ]
+      "issues": []
     },
     {
       "id": "SEND",
@@ -982,7 +968,6 @@
       "confidence": "HIGH",
       "issues": [
         "A3-003",
-        "A3-021",
         "A3-022",
         "A3-023",
         "A3-031",
@@ -1226,7 +1211,6 @@
         "A1-004",
         "A1-005",
         "A1-010",
-        "A1-019",
         "A1-020"
       ]
     },
@@ -1436,12 +1420,11 @@
         "test/features/message_studio/presentation/message_studio_a2_test.dart"
       ],
       "spec": [],
-      "note": "Status corrected from implemented (A2 delta). Lifecycle flush now skips when there are no unsaved changes (A2-001 fixed) but dispose() still does not flush (A2-024, open).",
+      "note": "Autosave skips no-op writes, uses draft revision checks and flushes dirty changes on app pause/inactive. Failed autosave provides retry and explicit discard. Synchronous flush from widget dispose is not guaranteed; retain as lifecycle debt, not as the fixed failed-save Discard issue.",
       "confidence": "HIGH",
       "issues": [
         "A2-001",
-        "A2-003",
-        "A2-024"
+        "A2-003"
       ]
     },
     {
@@ -2171,9 +2154,7 @@
       "spec": [],
       "note": "",
       "confidence": "MEDIUM",
-      "issues": [
-        "A1-019"
-      ]
+      "issues": []
     },
     {
       "id": "PEOPLE-DETAILS-MODAL",
@@ -2244,10 +2225,9 @@
         "test/core/database/drift_repositories_test.dart"
       ],
       "spec": [],
-      "note": "Two persistence stacks on persons: DriftPeopleStore (written by PersonService, read by Calendar) and DriftPeopleRepository (reads for Dashboard/People/History/Studio). Repository write paths are not called from lib (tests only). GAP-04/GAP-17 reframed; A1-008 open. Only one domain Person class exists (people/domain/person.dart re-exports models/person.dart).",
+      "note": "Historical duplicate-adapter finding is resolved: this node is unreachable in the current source graph. Only one PeopleRepository adapter is wired (DriftPeopleRepository in features/people/data); core/database/drift_repositories.dart contains birthday, draft, job and delivery adapters. One Person domain model is re-exported through people/domain/person.dart.",
       "confidence": "HIGH",
       "issues": [
-        "A1-008",
         "A1-022"
       ]
     },
@@ -3171,11 +3151,9 @@
         "test/security/credential_storage_test.dart"
       ],
       "spec": [],
-      "note": "Key field lacks enableSuggestions/autocorrect false (A3-021).",
+      "note": "Gemini key entry, verify and remove. TextField disables suggestions, autocorrect and personalized IME learning; settings_gemini_onboarding_test.dart asserts these protections.",
       "confidence": "MEDIUM",
-      "issues": [
-        "A3-021"
-      ]
+      "issues": []
     },
     {
       "id": "SETTINGS-NANO",
