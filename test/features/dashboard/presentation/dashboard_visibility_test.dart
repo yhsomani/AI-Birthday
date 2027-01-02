@@ -196,7 +196,10 @@ void main() {
           ),
           findsOneWidget,
         );
-        expect(find.textContaining('Messages will be prepared ahead'), findsNothing);
+        expect(
+          find.textContaining('Messages will be prepared ahead'),
+          findsNothing,
+        );
       },
     );
   });
