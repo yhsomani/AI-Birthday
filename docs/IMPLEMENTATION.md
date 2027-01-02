@@ -309,7 +309,7 @@ Changes from the 2026-11 audit snapshot are historical; the current audit work i
 Residuals worth knowing before relying on a fixed item: A3-010 treats a secure-storage read error as "onboarding complete" in memory; A4-001 is not browser-tested and `frame-src` may need the `authDomain` if it is not `*.firebaseapp.com`; A4-008 has not run in CI; the restore path does not carry the draft `revision`; native `cancelAll` can clear unrelated notifications.
 
 ### 3.2 Fix ledger by audit ID
-45 issues FIXED and 6 PARTIAL across A1–A4 in the current machine issue register. The current status is based on source/test revalidation as of 2027-01-02; branch-only changes are still awaiting CI. "Verification" lists the test or run that exercises the change; test paths are relative to the repository root.
+45 issues FIXED and 7 PARTIAL across A1–A4 in the current machine issue register. The current status is based on source/test revalidation as of 2027-01-02; branch-only changes are still awaiting CI. "Verification" lists the test or run that exercises the change; test paths are relative to the repository root.
 | ID | P | Status | Problem | Files changed | Tests / verification |
 |---|---|---|---|---|---|
 | `A1-001` | P1 | FIXED | `birthdays.date` persisted as an instant; read-back gave the wrong calendar day, perpetual rollover deleted drafts, 'days until' off by one | `lib/core/database/app_database.dart` (schema v10, `yyyy-MM-dd` text), `drift_repositories.dart`, `birthday_lifecycle_service.dart`, `person_service.dart` | v6->v7 migration test with real rows; timezone matrix TZ=UTC/America/New_York/Asia/Kolkata (`test/features/birthdays/application/birthday_lifecycle_timezone_test.dart`); roundtrip test; 747 Flutter tests passed in main CI 52711567878 |
@@ -420,7 +420,7 @@ Status semantics: **FIXED** — changed in the working tree (uncommitted, not de
 | `A4-007` | P2 | Public hosting copy vs app | Android unattended SMS, iOS companion, WorkManager, React Native claims contradict shipped Flutter app | OPEN | `backend/hosting/**/index.html`, `src/app.ts` | DECISION AWAITING APPROVAL (product/legal) (OD-01) |
 | `A4-008` | P2 | CI Play-manifest guard | Grep of hard-coded intermediates, fail-open | FIXED | `.github/workflows/ci.yml` inspects built APK with aapt2, fails closed (SEND_SMS/call-log forbidden) | Not run in CI |
 
-46 P1/P2 issues: FIXED 36, OPEN 8, PARTIAL 2. Across all priorities the machine register now records 45 FIXED, 74 OPEN, 6 PARTIAL and 8 UNCONFIRMED. Branch-only changes remain pending CI.
+46 P1/P2 issues: FIXED 36, OPEN 8, PARTIAL 2. Across all priorities the machine register now records 45 FIXED, 73 OPEN, 7 PARTIAL and 8 UNCONFIRMED. Branch-only changes remain pending CI.
 
 ### 4.2 P3 and P4 issues
 | ID | P | Feature | Problem | Status | Evidence path |
