@@ -190,6 +190,13 @@ void main() {
         await pumpDashboard(tester, people: people, birthdays: birthdays);
 
         expect(find.text('See all birthdays'), findsOneWidget);
+        expect(
+          find.text(
+            'No urgent actions needed. You can prepare a greeting whenever you are ready.',
+          ),
+          findsOneWidget,
+        );
+        expect(find.textContaining('Messages will be prepared ahead'), findsNothing);
       },
     );
   });
