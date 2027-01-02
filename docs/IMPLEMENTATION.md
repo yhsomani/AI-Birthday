@@ -106,7 +106,7 @@ Statuses start from [feature-registry.json](docs/graph/feature-registry.json) (s
 | `NAV` | Navigation shell | [IMPLEMENTED] | HIGH | [router.dart](lib/app/router.dart) | 1 | 4 shell destinations (not 5). Deep-link handler registered only in AppScaffold (A1-023 PARTIAL). |
 | `DASH` | Today, upcoming and action dashboard | [IMPLEMENTED] | HIGH | [dashboard_screen.dart](lib/features/dashboard/presentation/dashboard_screen.dart) | 1 | Was BROKEN for persons with a recipient timezone (A1-001, now FIXED). Legacy Feb-29 rows without policy still skipped (A1-013, OPEN). |
 | `PEOPLE` | People management | [IMPLEMENTED] | HIGH | [people_screen.dart](lib/features/people/presentation/people_screen.dart) | 0 |  |
-| `PEOPLE-CRUD` | Create, edit, soft-delete, undo | [PARTIAL] | MEDIUM | [person_service.dart](lib/features/people/application/person_service.dart) | 1 | Clear-field semantics fixed (A1-004). Undo only via SnackBar though dialog says 'at any time'; soft-deleted PII never purged (A1-011, OPEN). |
+| `PEOPLE-CRUD` | Create, edit, soft-delete, undo | [PARTIAL] | MEDIUM | [person_service.dart](lib/features/people/application/person_service.dart) | 1 | Clear-field semantics fixed (A1-004). Undo is via the immediate Snackbar prompt and the confirmation copy accurately describes it; soft-deleted PII retention/purge remains open (A1-011). |
 | `PEOPLE-VALIDATE` | Form validation and normalized fields | [PARTIAL] | MEDIUM | [person_input_validator.dart](lib/features/people/domain/person_input_validator.dart) | 1 | `relationshipTooLong` rule is dead (compares enum name length, A1-030); relationship now a dropdown (A1-005). |
 | `PEOPLE-IMPORT` | Import review and selection | [IMPLEMENTED] | MEDIUM | [people_screen.dart](lib/features/people/presentation/people_screen.dart) | 0 | Valid rows imported, per-row failures reported (A1-006). |
 | `PEOPLE-CSV` | CSV parse, diagnostics and duplicate hints | [PARTIAL] | MEDIUM | [contact_csv_service.dart](lib/features/people/data/contact_csv_service.dart) | 1 | Export is not a lossless backup: facts joined with ';', `autoSendPolicy` not exported (A1-024, OPEN). |
@@ -196,7 +196,7 @@ The audits identified behaviours that the registry does not model as separate no
 | `PEOPLE-POPUP-ACTIONS / PEOPLE-DETAILS-MODAL` | `PEOPLE` | [IMPLEMENTED] | MEDIUM |  |
 | `PEOPLE-LEAP-REPAIR` | `PEOPLE` | [PARTIAL] | MEDIUM | 'Choose celebration date' badge only on People (A1-013). |
 | `PEOPLE-RELATIONSHIP-COERCE` | `PEOPLE` | [IMPLEMENTED] | MEDIUM | Was BROKEN; replaced by enum dropdown (A1-005). |
-| `PEOPLE-REPO-DUP` | `PEOPLE/DB` | [UNREACHABLE] | HIGH | Two Drift people repositories still exist; dead write paths (A1-008 OPEN). `DriftPeopleStore.save` null-column upsert bug fixed (A1-004). |
+| `PEOPLE-REPO-DUP` | `PEOPLE/DB` | [UNREACHABLE] | HIGH | Historic duplicate-adapter node; current provider graph wires one `DriftPeopleRepository` through `peopleRepositoryProvider` and `PersonService` (A1-008 fixed). |
 | `PEOPLE-IMPORT-BATCH` | `PEOPLE` | [IMPLEMENTED] | MEDIUM | `PersonService.importValidRows` (A1-006). |
 | `REM-HIDE-NAMES` | `REM-PREFS` | [IMPLEMENTED] | MEDIUM |  |
 | `REM-DEFER-QUIET` | `REM` | [IMPLEMENTED] | MEDIUM | Evaluated in recipient frame (A1-015 UNCONFIRMED). |
@@ -373,17 +373,17 @@ Status semantics: **FIXED** — changed in the working tree (uncommitted, not de
 ### 4.1 P1 and P2 issues (individually)
 | ID | P | Feature | Problem | Status | Evidence path | Verification |
 |---|---|---|---|---|---|---|
-| `A1-001` | P1 | Birthdays / lifecycle / dashboard | `birthdays.date` persisted as an instant; read-back gave the wrong calendar day, perpetual rollover deleted drafts, 'days until' off by one | FIXED | `lib/core/database/app_database.dart` (schema v7, `yyyy-MM-dd` text), `drift_repositories.dart`, `birthday_lifecycle_service.dart`, `person_service.dart` | v6->v7 migration test with real rows; timezone matrix TZ=UTC/America/New_York/Asia/Kolkata (`test/features/birthdays/application/birthday_lifecycle_timezone_test.dart`); roundtrip test; full suite now 743 passed |
+| `A1-001` | P1 | Birthdays / lifecycle / dashboard | `birthdays.date` persisted as an instant; read-back gave the wrong calendar day, perpetual rollover deleted drafts, 'days until' off by one | FIXED | `lib/core/database/app_database.dart` (schema v10, `yyyy-MM-dd` text), `drift_repositories.dart`, `birthday_lifecycle_service.dart`, `person_service.dart` | v6->v7 migration + timezone matrix TZ=UTC/America/New_York/Asia/Kolkata (`birthday_lifecycle_timezone_test.dart`); 747 Flutter tests passed in main CI 52711567878 |
 | `A1-002` | P1 | Reminders | One-shot alarms re-planned only on person/settings mutation; no cold-start, resume or annual re-plan | FIXED | `lib/features/reminders/application/reminder_bootstrap.dart`, `reminder_plan_stamp.dart`, `lib/app/app.dart` | `test/features/reminders/application/reminder_replan_test.dart`; device behaviour NOT observed |
 | `A1-003` | P1 | Reminders / sync | First read of settings returned defaults (enabled=false) and `sync` called `cancelAll()` after restore/first edit | FIXED | `reminder_settings_controller.dart` (`ensureLoaded()`, serialised `replan()`; never plan from defaults; no `cancelAll` when nothing scheduled) | `reminder_replan_test.dart` |
-| `A1-004` | P2 | People edit | Clearing phone/email/notes/facts was ignored (`copyWith` null = keep); `DriftPeopleStore.save` null-column upsert bug | FIXED | `person_input.dart`, `models/person.dart` (clear flags), `person_repository.dart` | `test/features/people/application/person_service_clear_and_import_test.dart` |
+| `A1-004` | P2 | People edit | Clearing phone/email/notes/facts was ignored (`copyWith` null = keep); null-column upsert omitted cleared values | FIXED | `person_input.dart`, `models/person.dart` (clear flags), `features/people/data/drift_people_repository.dart` | `test/features/people/application/person_service_clear_and_import_test.dart` |
 | `A1-005` | P2 | People form | Free-text relationship coerced to 6-value enum, input lost on reopen | FIXED | `person_form_screen.dart` (dropdown of `RelationshipCategory`) | `test/features/people/presentation/person_form_relationship_test.dart` |
 | `A1-006` | P2 | People import (CSV/device) | One invalid row failed the whole batch | FIXED | `person_service.dart` `importValidRows` (valid rows imported, per-row failures reported) | `person_service_clear_and_import_test.dart` |
 | `A1-007` | P2 | Reminders / Android | No TIMEZONE_CHANGED/TIME_SET/DATE_CHANGED/exact-alarm-regrant receivers | PARTIAL | Dart resume re-plan covers tz/clock change; `BirthdayNotificationReceiver.kt` unchanged (boot/package replace only) | Resume re-plan tested in Dart; no Kotlin tests exist; device not run |
 | `A1-008` | P2 | People data layer | Historic audit reported two active People persistence stacks | FIXED | `lib/app/providers.dart`, `lib/features/people/data/person_providers.dart`, `lib/features/people/data/drift_people_repository.dart` | Current `peopleRepositoryProvider` wires one `DriftPeopleRepository`; `PersonService` consumes the same `PeopleRepository` interface. See the current source revalidation in `docs/graph/issue-register.json`. |
 | `A1-009` | P2 | DB / dashboard | No UNIQUE on `birthdays.person_id`; lifecycle threw `StateError` on duplicates | FIXED | `app_database.dart` v7: dedupe (keep newest; drafts/events moved; queued jobs of removed rows deleted) then `idx_birthdays_person_id_unique`; lifecycle self-heals | Migration + lifecycle tests (`app_database_migration_test.dart`, `birthday_lifecycle_service_test.dart`) |
 | `A1-010` | P2 | Reminders / people | Planning failures swallowed after DB commit | FIXED | `ReminderSettings.syncError` surfaced, retried on next start/resume | `reminder_replan_test.dart` |
-| `A1-011` | P2 | People delete / privacy | Soft delete keeps PII forever; no purge or Recently-deleted UI; dialog promises undo 'at any time' | OPEN | `core/database/drift_repositories.dart`, `people_screen.dart` | Product decision pending (OD-04) |
+| `A1-011` | P2 | People delete / privacy | Soft delete keeps PII indefinitely; no purge or Recently-deleted UI | OPEN | `lib/features/people/data/drift_people_repository.dart`, `lib/features/people/presentation/people_screen.dart` | Product decision pending (OD-04); delete dialog copy now accurately limits Undo to the immediate Snackbar prompt. |
 | `A2-001` | P1 | STUDIO-AUTOSAVE x STUDIO-AI-QUEUE | Lifecycle autosave overwrote/discarded a queued AI result | FIXED | `lib/features/message_studio/presentation/message_studio_screen.dart`, `drafts_repository.dart`, `message_draft.dart` | `test/features/message_studio/presentation/message_studio_a2_test.dart` |
 | `A2-002` | P2 | STUDIO-AI-RECOVERY | Handler returned plain success for dropped results | FIXED | `job_worker.dart`/`job.dart` `JobSkipped` ('dropped:<reason>') | `job_worker_test.dart`, `ai_job_handler_test.dart` |
 | `A2-003` | P2 | STUDIO-AUTOSAVE | Lifecycle persisted an empty-body draft | FIXED | `message_studio_screen.dart` | `message_studio_a2_test.dart` |
@@ -522,7 +522,7 @@ The old knowledge base carried 21 gaps (the brief mentions GAP-01..16; GAP-17..2
 | `GAP-01` | AiRouter comment contradicts executable entitlement check | RESOLVED | Already fixed in commit `76b2dd92`; only router comment numbering residue remains (A2-032 PARTIAL). |
 | `GAP-02` | PROJECT.md "PLANNED" status and AES-GCM backup claim vs plaintext owner-scoped snapshots | RESOLVED by consolidation | Backups are plaintext owner-scoped Firestore snapshots; AES-GCM was deferred. Plaintext backup stays a standing limitation (§5.1). |
 | `GAP-03` | Oversized screens (Settings, Studio, People) | OPEN | Settings 2,083 lines, Message Studio 2,059, People 1,315 (all grew); no decomposition done. |
-| `GAP-04` | Two Person models/repositories | PARTIAL | One `Person` class (A1-008 evidence); the real duplication is two Drift people repositories (A1-008 OPEN). |
+| `GAP-04` | Person model / repository duplication | REFUTED / FIXED | One `Person` model and one active PeopleRepository adapter are present; A1-008 is closed in the issue register. |
 | `GAP-05` | Auto-prepare exposed in form but not end-to-end | OPEN / UNREACHABLE | `autoPrepare` defaults false; no production scheduler path (A2/A3 audits). |
 | `GAP-06` | Backend/Hosting not deployed | OPEN | READMEs gate deployment; no release configuration (§8). |
 | `GAP-07` | Native/device behaviour unverified | OPEN | No device run (§1.3); no Kotlin tests. |
@@ -539,7 +539,7 @@ The old knowledge base carried 21 gaps (the brief mentions GAP-01..16; GAP-17..2
 | `GAP-18` | Auto-prep/direct SMS not end-to-end | OPEN (gated) | Feature gates default false; Play flavor lacks `SEND_SMS`. |
 | `GAP-19` | iOS claim without target | OPEN | No `ios/` directory. |
 | `GAP-20` | No external deployment/CI evidence | OPEN | §8. |
-| `GAP-21` | Knowledge snapshot drift (five tabs, schema v5) | FIXED | Four tabs, schema v7. |
+| `GAP-21` | Knowledge snapshot drift (five tabs, schema v5) | FIXED | Four tabs, current schema v10. |
 
 | ID | Issue | Current status | Basis |
 |---|---|---|---|
@@ -549,7 +549,7 @@ The old knowledge base carried 21 gaps (the brief mentions GAP-01..16; GAP-17..2
 | `ISSUE-004` | Auto-prepare and direct SMS disabled and incomplete | PARTIAL (gated) | Capabilities default false |
 | `ISSUE-005` | Release configuration and deployment evidence absent | OPEN | §8 |
 | `ISSUE-006` | No iOS target despite iPhone companion copy | OPEN | No `ios/` |
-| `ISSUE-007` | Knowledge snapshot refresh (five tabs, schema v5) | FIXED | Schema v7, four tabs |
+| `ISSUE-007` | Knowledge snapshot refresh (five tabs, schema v5) | FIXED | Schema v10, four tabs |
 
 
 ### 4.4 Re-verified legacy audit findings (D3 and D4)
@@ -583,7 +583,7 @@ Limitations are properties of the current implementation that are accepted or un
 |---|---|---|---|
 | LIM-01 | Only `Persons` carries `version` and `deletedAt`; Birthdays, MessageDrafts, DeliveryEvents, Jobs and Settings do not, so descriptions of a full sync envelope on every entity are wrong. | [app_database.dart](lib/core/database/app_database.dart) | D1-I-0301 |
 | LIM-02 | No per-cycle birthday history: the occurrence identity is `birthday-{personId}` and rollover overwrites the cycle (RSK-005). `birthdays.person_id` is now UNIQUE (v7) but there is no foreign key and no `(person_id, cycle_year)` key. | [birthday_lifecycle_service.dart](lib/features/birthdays/application/birthday_lifecycle_service.dart) | D1-I-0406, D2-025-14, D3-I-066 |
-| LIM-03 | Two Drift people persistence adapters (`DriftPeopleStore`, `DriftPeopleRepository`) write the same table with different deleted-row semantics (A1-008, OPEN). The "two Person model types" part is refuted. | [drift_repositories.dart](lib/core/database/drift_repositories.dart) | D1-I-0302, D2-025-06, D2-011-11, D4-023-02 |
+| LIM-03 | Resolved stale audit finding: current app composition uses one PeopleRepository adapter, shared by PersonService and People consumers. The two-Person-model claim is also refuted. | [providers.dart](lib/app/providers.dart), [person_providers.dart](lib/features/people/data/person_providers.dart) | A1-008 revalidated 2027-01-02 |
 | LIM-04 | Backup is plaintext owner-scoped Firestore snapshots (no AES-GCM envelope); client retention keeps two generations; no integrity hashes, deep restore validation or all-delete reconciliation; the CSV profile export is not a full-fidelity backup (omits ID, timestamps, sync version, tombstone, `autoSendPolicy`). Restore does not carry the draft `revision`. Cloud deletion of birthdays is not propagated. | [cloud_sync_service.dart](lib/features/sync/data/cloud_sync_service.dart) | D1-I-0408, D2-025-09, D4-021-03, D2-011-10 |
 | LIM-05 | Privacy lifecycle is incomplete: no whole-device export or wipe, no in-app account/backup deletion action (A3-003), Person soft-delete is not a general purge, soft-deleted PII retention is undecided (A1-011). | `requestAccountDeletion` callable; no local wipe in `lib/` | D1-I-0409 |
 | LIM-06 | Phone numbers are not normalised to E.164; the validator checks shape only and duplicate matching strips non-digits without country awareness. | [person_input_validator.dart](lib/features/people/domain/person_input_validator.dart) | D2-025-11 |
@@ -749,8 +749,8 @@ Backlog priorities follow audit severity (P0 release-blocking … P4 cosmetic). 
 | WI-08 | P2 | In-app delete-cloud-backup/account action and live support/privacy links | decision → code | A3-003 (OD-02) | WI-01 (deployed URLs) |
 | WI-09 | P2 | Attach App Check to Firestore REST and Identity Toolkit calls (console enforcement + client change) | decision → code | A3-004 (OD-03) | WI-01 |
 | WI-10 | P2 | Native receivers for `TIMEZONE_CHANGED`, `TIME_SET`, `DATE_CHANGED`, exact-alarm re-grant; Kotlin tests | code | A1-007 | WI-04 |
-| WI-11 | P2 | Unify the two Drift people repositories; add foreign keys / per-cycle key if history is chosen | code | A1-008, LIM-02 | before WI-12 |
-| WI-12 | P2 | Soft-deleted PII retention and purge; Recently-deleted UI; fix the "undo at any time" copy | decision → code | A1-011 (OD-04) | WI-11 |
+| WI-11 | P2 | Historical duplicate People adapter consolidation task | CLOSED as already satisfied in current source: one PeopleRepository adapter is wired. SQL foreign-key policy remains separately governed by DEC-032; schema v9+ has person/cycle uniqueness. | A1-008, LIM-03 | before WI-12 |
+| WI-12 | P2 | Decide soft-deleted PII retention/purge and whether to add a persistent Recently Deleted surface | decision → code | A1-011 (OD-04) | after retention policy approval |
 | WI-13 | P2 | Make variation generation a durable job type | code | A2-012 | — |
 | WI-14 | P2 | Unify the two design-token systems | code | A3-012 (OD-09) | re-baseline goldens |
 | WI-15 | P2 | Guard the control-plane release saga (do not reuse `purgeAccountTrees` that deletes `users/{uid}`) before any client caller exists | code | A4-003 (latent) | OD-08 |
@@ -818,7 +818,7 @@ Gate structure (legacy proposal, adopted as the checklist skeleton; Gate A and G
 
 **Release acceptance criteria (legacy, still the target):** the manual loop works local-first including after restart; zero AI calls when entitlement is locked or unknown; no handoff writes a confirmed/delivered state without user confirmation; DEC-036–046 are dispositioned; traceability is complete; RSK-001–010 are mitigated, accepted or excluded; the platform/device matrix is evidenced; exact-commit CI and signed artefacts exist; store/Firebase configuration is evidenced; deployment claims require named-environment evidence (REQ-016).
 **Architecture acceptance (six criteria):** P0 features name canonical owners; no duplicated date/entitlement/delivery authority; a killed process recovers queued work; negative paths are covered. **Security/privacy gate (eight unchecked items):** data-flow inventory matches policy; threat tests named; cross-account, entitlement, prompt, replay and deletion tests pass; scans clean.
-**People/Birthday gates (eight):** P0 tests pass; migration fixtures pass; no invalid, orphan or duplicate occurrence outside an approved exception; one resolver and one write boundary exist … The v7 schema satisfies part of this (unique occurrence per person); the single write boundary does not yet exist (A1-008).
+**People/Birthday gates (eight):** P0 tests pass; migration fixtures pass; no invalid, orphan or duplicate occurrence outside an approved exception; one resolver and one repository adapter are wired. Schema v10 enforces `(person_id, cycle_year)` uniqueness. Remaining gates concern device/runtime evidence, data-retention decisions and older migration rehearsals.
 **Purchase gate:** Pro unlocks only after a server-verified purchase; the purchase is acknowledged only after verified success (otherwise it is left for Play to re-emit); entitlement is restored on app start and survives restart; restore reports success only when a verified event completes (timeout returns false and never claims "Verified Pro subscription restored"). Status: implemented in client and backend per source; unproven against a deployed backend.
 **Definition of done:** requirement → UX → Flutter → native → error states → accessibility → tests → security review → performance review → documentation. **Phase-2.2 exit criteria** (CI revalidated, AI policy reconciled, gap register published) were met as PARTIAL pending external runtime verification. **M-FINAL targets:** 100 % flutter test pass (met), 0 analyzer issues (met), 100 % backend Vitest (met locally), Tier 1–4 E2E suite (exists, fake-backed), 0 RenderFlex overflows at 360 dp/1.5× font scale (tolerant check, §6.3), 0 pseudo-auth remnants, 0 canned AI strings (not re-verified).
 
@@ -863,7 +863,7 @@ Blueprint revision history 0.1.0–0.1.9 added structure, discovery, scope, requ
 Ten findings from the legacy People/Birthday analysis (phase 2.3) and what the code shows now:
 | Finding | Statement (2.3) | Current |
 |---|---|---|
-| F1 | Two People persistence adapters write the same table with different deleted-row semantics | Still true (A1-008 OPEN) — §5.1 LIM-03 |
+| F1 | Historic audit reported two People persistence adapters writing the same table | Resolved as stale: one active PeopleRepository adapter is wired; see A1-008 revalidation. |
 | F2 | Person and Birthday do not commit as one aggregate | **Superseded**: Person+Birthday writes are atomic in `PersonService` (verified strength, RSK-011 PARTIAL); input paths hardened by A1-004..006 |
 | F3 | Import validation inconsistent (CSV bypasses form validator; contacts can yield Person without birthday) | **Superseded** for import: `importValidRows` imports valid rows and reports per-row failures (A1-006); person-without-birthday remains allowed (LIM-08) |
 | F4 | CSV export is not a full-fidelity backup | Still true — LIM-04 |
@@ -931,7 +931,7 @@ Report requirements: schema version, app commit, counts and rates, unknowns, no 
 Three legacy risk registers used overlapping `RSK-` numbers with different meanings. They are listed separately and tagged by source: **Gov** (governance register), **Reg2** (2.0 risk register) and **Req** (requirements register). Current status uses the audit evidence.
 | Risk (register / legacy ID) | Description (rating where recorded) | Current status | Basis |
 |---|---|---|---|
-| Gov RSK-002 | Data integrity across parallel repositories, tombstones and undo (Med/High) | PARTIAL | A1-008 OPEN; A1-009 FIXED; v7 unique index |
+| Gov RSK-002 | Data integrity across repositories, tombstones and undo (Med/High) | PARTIAL | A1-008 FIXED (one active People adapter); A1-009 FIXED; schema v10 composite birthday-cycle uniqueness. Other retention/tombstone semantics remain open. |
 | Gov RSK-003 | Birthday cycle/reminder mismatch after timezone or restore changes (Med/High) | PARTIAL | A1-001, A1-002 FIXED; A1-027, A1-007 open |
 | Gov RSK-004 | Handoff/history states inconsistent or misleading (Med/High) | PARTIAL | A2-011 FIXED; no handed-off state (A2-026 OPEN) |
 | Gov RSK-006 | Backend control plane assumed deployed or integrated (High/High) | OPEN | ISSUE-002, ISSUE-005 |
@@ -965,7 +965,7 @@ Each decision blocks or shapes one or more work items in §7. No owner or date i
 | OD-01 | Public Hosting copy: what may the product claim? | Hosting claims Android unattended SMS, an iOS companion, WorkManager and React Native; the shipped app is Flutter, Android-only, with automation gated off (A4-007, GAP-15, GAP-19) | WI-05, WI-07 |
 | OD-02 | In-app deletion of cloud backup/account and support/privacy URLs | Settings tiles have no `onTap`; deployed URLs do not exist yet (A3-003) | WI-08 |
 | OD-03 | App Check on Firestore REST and Identity Toolkit | Needs console enforcement and a client change (A3-004) | WI-09 |
-| OD-04 | Retention/purge of soft-deleted PII | Soft delete keeps PII forever; dialog promises undo "at any time" (A1-011) | WI-12 |
+| OD-04 | Retention/purge of soft-deleted PII | Soft delete retains PII indefinitely until a retention/purge policy is approved; immediate Snackbar Undo is described accurately in the confirmation dialog. | WI-12 |
 | OD-05 | Implement or remove auto-prepare/automatic SMS | Gated off, UNREACHABLE; needs consent, exact-occurrence approval, platform-policy and release approval (GAP-05, GAP-18) | WI-18 |
 | OD-06 | Rollover behaviour for non-confirmed drafts; per-cycle history | Lifecycle deletes non-confirmed drafts at rollover; intent unspecified (A1-028, DEC-022, DEC-026) | LIM-02 |
 | OD-07 | Recovery for a non-empty but INVALID recipient timezone | Do not silently rewrite it; decision open (legacy D4 finding) | LIM-07 |
