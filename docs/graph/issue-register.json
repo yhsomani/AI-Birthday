@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "note": "Machine issue register revalidated against current source/tests on 2027-01-02. FIXED means the stated defect is corrected in the audited main baseline and covered by the cited test, not deployed. Branch-only changes (for example dashboard copy and Calendar boundary coverage) are not marked FIXED until audit-branch CI passes.",
+  "note": "Machine issue register revalidated against current source/tests on 2027-01-02. FIXED means the stated defect is corrected in the audited main baseline and covered by the cited test, not deployed. PARTIAL denotes a source fix with branch-only regression coverage or remaining verification. Branch-only changes are not treated as fully fixed until the audit-branch CI passes.",
   "issues": [
     {
       "id": "A1-001",
@@ -374,11 +374,13 @@
       "severity": "P4",
       "feature": "Calendar",
       "title": "Shows \"turns N\" with ≤ 0 ages when browsing years before birth.",
-      "resolution": "OPEN",
+      "resolution": "PARTIAL",
       "evidence": [
-        "lib/features/calendar/presentation/calendar_screen.dart"
+        "lib/features/calendar/presentation/calendar_screen.dart",
+        "test/features/calendar/presentation/calendar_screen_test.dart"
       ],
-      "source_report": "A1"
+      "source_report": "A1",
+      "revalidation": "Rechecked 2027-01-02: the current CalendarScreen already suppresses the age label when the selected calendar year is earlier than birthYear. This branch adds a focused regression test; it remains PARTIAL until the branch CI passes."
     },
     {
       "id": "A1-032",
