@@ -309,7 +309,7 @@ Startup rules:
 |---|---|
 | Core | `loggerProvider`, `databaseProvider`, `databaseStartupProvider`, `credentialStorageProvider` |
 | Repositories | `peopleRepositoryProvider` (`DriftPeopleRepository`), `birthdaysRepositoryProvider`, `draftsRepositoryProvider`, `deliveryEventsRepositoryProvider`, `jobsRepositoryProvider` |
-| People write side | `peopleStoreProvider` (`DriftPeopleStore`), `personServiceProvider`, `personListProvider`, `personByIdProvider` |
+| People application | `peopleRepositoryProvider` (`DriftPeopleRepository`), `personServiceProvider`, `personListProvider`, `personByIdProvider` (all use the same repository boundary) |
 | Streams | `peopleStreamProvider`, `birthdaysStreamProvider`, `draftsStreamProvider`, `deliveryEventsStreamProvider`, `latestHandoffsForDraftsProvider` |
 | Reminders | `reminderServiceProvider`, `reminderSettingsProvider` (controller), `remindersEnabledProvider`, `reminderBootstrapProvider`, `notificationSchedulerGatewayProvider` |
 | AI | `aiRouterProvider`, `userGeminiApiProvider`, `geminiNanoPlatformProvider`, `geminiNanoProvider`, `hasOwnGeminiKeyProvider`, `aiJobHandlerProvider` |
@@ -571,7 +571,7 @@ Concurrency guards (D4-026-09, `[PARTIAL]`): duplicate sends are prevented by `c
 | DB-002 | `birthdays` | `id` (`birthday-{personId}`), `person_id`, `cycle_year`, **`date` — calendar text `yyyy-MM-dd`** (A1-001), `status`, `draft_id`, `created_at`, `updated_at`, `deleted_at` |
 | DB-003 | `message_drafts` | `id`, `birthday_id`, `person_id`, `body`, `tone`, `length`, `status`, `provider_type`, `variation_index`, **`revision`** (int, default 0, monotonic), `created_at`, `updated_at`, `deleted_at` |
 | DB-004 | `reminder_settings_entries` | key/value rows: `key`, `enabled`, `kinds`, `quiet_hours_start_minutes`, `quiet_hours_end_minutes`. Keys: `default`, optional `defer_quiet_hours`, `hide_names`, `plan_state` (plan stamp in `kinds`) |
-| DB-005 | `delivery_events` | `id`, `birthday_id`, `draft_id` (nullable), `channel`, `outcome` (default `launched`), `handed_off_at` |
+| DB-005 | `delivery_events` | `id`, `birthday_id`, `draft_id` (nullable), `draft_revision` (nullable), `body_hash` (nullable), `channel`, `outcome` (default `launched`), `handed_off_at` |
 | DB-006 | `jobs` | `id`, `type` (`ai_generate`\|`cloud_sync`), `status`, `subject_id`, `payload`, `attempts`, `max_attempts`, `error_code`, `error_message`, `result_ref`, `created_at`, `started_at`, `finished_at`, `next_retry_at` |
 
 Conventions (D2-005-01): timestamps are UTC instants; the **birthday date is a calendar string, not an instant**, so a timezone or DST change can never shift it (the pre-v7 instant column corrupted dates for recipient-timezone persons — A1-001). Enumerations are stored as their names. Birthday ids are *derived* (`birthday-{personId}`), not opaque; the spec's opaque-ID rule is not met by design (see ADR-08).
@@ -584,7 +584,7 @@ There are **no declared SQL foreign-key constraints** (the connection enables `P
 
 ```mermaid
 erDiagram
-  PERSONS ||--o| BIRTHDAYS : "has one current (UNIQUE person_id)"
+  PERSONS ||--o{ BIRTHDAYS : "occurrences (UNIQUE person_id + cycle_year)"
   BIRTHDAYS ||--o{ MESSAGE_DRAFTS : "birthday_id (current draft + revisions)"
   PERSONS ||--o{ MESSAGE_DRAFTS : "person_id"
   BIRTHDAYS ||--o{ DELIVERY_EVENTS : "birthday_id"
@@ -605,11 +605,12 @@ erDiagram
   }
   BIRTHDAYS {
     text id PK "birthday-personId"
-    text person_id "UNIQUE"
+    text person_id
     int cycle_year
     text date "yyyy-MM-dd"
     text status
     text draft_id
+    datetime deleted_at "tombstone"
   }
   MESSAGE_DRAFTS {
     text id PK
@@ -618,11 +619,14 @@ erDiagram
     text status
     int revision "monotonic"
     text provider_type
+    datetime deleted_at "tombstone"
   }
   DELIVERY_EVENTS {
     text id PK
     text birthday_id
     text draft_id "nullable"
+    int draft_revision "nullable"
+    text body_hash "nullable"
     text channel
     text outcome
     datetime handed_off_at
@@ -677,13 +681,13 @@ The five-stage staged-migration plan (inventory → additive → compat layer �
 | `recordHandoffAndMarkHandedOff`, `confirmHandoff` | event + birthday (+ draft) status |
 | Cloud restore | pre-validated, then all rows in one transaction |
 
-Invariants at HEAD (D2-030-01/02, D2-027-02): at most **one current occurrence per person** (DB-enforced, duplicate rows deduplicated by lifecycle refresh and migration); drafts and events reference an existing birthday by convention; orphan drafts are removed at startup by `pruneOrphanedDrafts` (confirmed-sent history is kept); reminder planning and jobs run **after** the commit (`resyncReminderSchedule`), with no persisted reconciliation request (DEC-019, `[PARTIAL]`).
+Invariants at the audited baseline (D2-030-01/02, D2-027-02): the lifecycle selects and maintains one current occurrence per person; schema v9+ enforces uniqueness per `(person_id, cycle_year)` so same-cycle duplicates are rejected. Older cycle rows can exist in storage but are not a separate user-facing Birthday history surface. Drafts and events reference a birthday by application convention; orphan drafts are removed at startup by `pruneOrphanedDrafts`; reminder planning and jobs run after commit through `resyncReminderSchedule`.
 
 ### 7.5 CRUD, ownership and retention matrix
 
 | Data | Create / update | Read | Delete / retention | Owner |
 |---|---|---|---|---|
-| `persons` | `PersonService` → `DriftPeopleStore`; cloud restore | people, dashboard, calendar, studio | Soft delete (`deleted_at`); **retained indefinitely** (no purge; A1-011 `[OPEN]`); included in backup including tombstones | People |
+| `persons` | `PersonService` → `PeopleRepository` → `DriftPeopleRepository`; cloud restore | people, dashboard, calendar, studio | Soft delete (`deleted_at`); **retained indefinitely** (no purge; A1-011 `[OPEN]`); included in backup including tombstones | People |
 | `birthdays` | lifecycle refresh, person save, studio status updates | dashboard, calendar, history | Hard-deleted with the person; rolled over each cycle (one mutable row) | Birthday |
 | `message_drafts` | studio autosave, AI job, restore | studio, history | Unconfirmed drafts removed on rollover/orphaning; `confirmedSent` kept as history | Studio |
 | `reminder_settings_entries` | settings controller, bootstrap (`plan_state`) | reminders | Kept; device-local copy wins on restore | Reminders |
@@ -871,7 +875,7 @@ Each endpoint's method/path/auth/schema/errors/idempotency/PII class/retry/test 
 | ID | Flow | Execution chain | Failure behaviour (ERR) |
 |---|---|---|---|
 | FLOW-001 | Launch → database preflight → onboarding guard → shell | `main()` → global error handlers → timezone → `bootstrapFirebase` → `databaseStartupProvider` (`SELECT 1`, 10 s) → router redirect through `OnboardingGate` → shell → `reminderBootstrapProvider` replans if stale ([§4.1](#41-startup-and-bootstrap-flow-001-state-001)) | **ERR-001** database timeout/open failure → recovery screen with retry; Firebase failure never blocks startup |
-| FLOW-002 | Person form/import → validation → application service → repository → SQLite | `PersonInputValidator` → `PersonService` (engine resolves occurrence) → `DriftPeopleStore` transaction → `resyncReminderSchedule` ([§6.1](#61-people)) | **ERR-002** field/row diagnostics; `importValidRows` keeps valid rows and reports invalid ones |
+| FLOW-002 | Person form/import → validation → application service → repository → SQLite | `PersonInputValidator` → `PersonService` (engine resolves occurrence) → `PeopleRepository` / `DriftPeopleRepository` transaction → `resyncReminderSchedule` ([§6.1](#61-people)) | **ERR-002** field/row diagnostics; `importValidRows` keeps valid rows and reports invalid ones |
 | FLOW-003 | Person → occurrence → reminder plan → Android notification | `BirthdayLifecycleService.refresh` → `ReminderService.sync` → `ReminderScheduler` → `NotificationSchedulerGateway.apply` → `AlarmManager` → `BirthdayNotificationReceiver` → tap → `/message-studio/person/:id` ([§6.3](#63-reminders), [§5.2](#52-receivers-and-alarm-recovery)) | **ERR-003** missing person/birthday or stale route → recoverable `_NotFoundScreen`/studio message; denied permission → reminders degrade to in-app only |
 | FLOW-004 | Studio request → durable AI job → provider → draft → user review | Studio enqueues `ai_generate` → `JobWorker` → `AiGenerationJobHandler` → `AiRouter` (entitlement → Nano / user key) → guarded apply (`saveDraftAndUpdateBirthday`) → studio stream shows the draft; the user reviews and edits ([§6.4](#64-message-studio-and-the-ai-router), [§6.5](#65-jobs)) | **ERR-004** locked/unavailable/timeout → typed `AppFailure`, retry or manual draft; stale results dropped and surfaced as "not applied" |
 | FLOW-005 | Reviewed draft → handoff → delivery event → explicit confirmation | `_performHandoff` → URI builder → `url_launcher`/share/clipboard → `recordHandoffAndMarkHandedOff` → user returns → `confirmHandoff` → `completed` ([§6.6](#66-delivery)) | **ERR-005** handoff unavailable → report failure, never infer "sent"; retry record kept |
@@ -1106,7 +1110,7 @@ Each integration lists its trust boundary and the **failure fallback** (the app 
 
 | ID | Integration | Boundary and contract | Failure fallback | Status |
 |---|---|---|---|---|
-| EXT-001 | SQLite via Drift | In-process; `ai_birthday` database; schema v7 ([§7](#7-data-architecture)) | Startup probe → recovery screen with retry (ERR-001); migrations idempotent | `[IMPLEMENTED]` |
+| EXT-001 | SQLite via Drift | In-process; `ai_birthday` database; schema v10 ([§7](#7-data-architecture)) | Startup probe → recovery screen with retry (ERR-001); migrations idempotent | `[IMPLEMENTED]` |
 | EXT-002 | Secure storage (`flutter_secure_storage`) | Android Keystore-backed store for tokens, Gemini key, caches ([§7.5](#75-crud-ownership-and-retention-matrix)) | Read failure: onboarding treated as complete; entitlement cache ignored (free tier); auth state unauthenticated | `[IMPLEMENTED]` |
 | EXT-003 | Android notifications and exact alarms | MethodChannel `notifications`; `AlarmManager`; `POST_NOTIFICATIONS`, `SCHEDULE_EXACT_ALARM` ([§5](#5-native-android-integration)) | Permission denied → reminders unavailable but data intact; exact alarm denied → permission request flow in settings; boot/replace receiver restores future triggers | `[PARTIAL]` — no timezone/time-set receivers |
 | EXT-004 | Contacts | MethodChannel `contacts` (`fetchDeviceContacts`), `READ_CONTACTS`; CSV import via `file_picker` | Permission denied → manual add / CSV; import review reports invalid rows | `[IMPLEMENTED]` |
@@ -1247,7 +1251,7 @@ Format per ADR: **Context → Decision → Status → Consequences**. Status val
 
 ### ADR-08 — One mutable occurrence row per person with a unique index
 - **Context:** The specification recommended one durable row per `(personId, cycleYear)` (DEC-026). The implementation used a single row `birthday-{personId}` that rolls over each year, and duplicate rows could exist.
-- **Decision:** Keep one mutable row per person (`UNIQUE INDEX` on `birthdays.person_id`, schema v7); refresh de-duplicates by keeping the newest; rollover clears the draft link and deletes non-confirmed drafts/jobs for that row.
+- **Decision:** The lifecycle maintains one current mutable occurrence per person. Schema v9+ enforces uniqueness per `(person_id, cycle_year)` so same-cycle duplicates are rejected while restored/legacy prior-cycle rows can be reconciled; rollover clears the draft link and removes non-confirmed drafts/jobs for the active occurrence.
 - **Status:** Accepted for now; DEC-026 **remains `[OPEN]`** (awaiting Product + Data approval) and DEC-032 (FK `ON DELETE RESTRICT`, NOT NULL birthday) is not implemented.
 - **Consequences:** Simple queries and no per-year growth; historical occurrences (earlier years) are not distinguishable, and draft/delivery history is only as durable as `confirmedSent` rows. Reversal trigger: a requirement for per-year history, analytics, or occurrence sync.
 
@@ -1338,7 +1342,7 @@ Format per ADR: **Context → Decision → Status → Consequences**. Status val
 | Firestore | REST commit limit 500 writes/batch; owner-only rules; whole-snapshot backups; physical TTL is eventual |
 | Auth | Google sign-in only; exactly one `google.com` identity for sensitive callables; recent-auth window 5 min |
 | Cloud functions | Region `asia-south1`; 30 s timeout; 256 MiB; schedulers every minute with a single instance |
-| Data | One occurrence row per person; no SQL foreign keys; only `persons` has `version`/`deleted_at` |
+| Data | Lifecycle maintains one current occurrence per person; schema enforces unique `(person_id, cycle_year)`; no declared SQL foreign keys; tombstones exist on persons, birthdays and drafts |
 | Localisation | English only (ARB infrastructure present) |
 | Privacy | No analytics or ads; logs carry no names, messages, tokens or phone numbers; the Gemini key never leaves secure storage except in the request to Google |
 | Release | Deployment of backend/Hosting requires out-of-repo configuration and approvals ([§11](#11-infrastructure-and-deployment-architecture)) |
@@ -1349,7 +1353,7 @@ Format per ADR: **Context → Decision → Status → Consequences**. Status val
 
 The issue register, severities and remediation status live in IMPLEMENTATION.md; this list names only structural items and links decisions to [Appendix B](#appendix-b--registered-decisions-and-dependencies).
 
-1. **Two Drift people adapters** (`DriftPeopleRepository` and `DriftPeopleStore`) — A1-008, DEC-020/025.
+1. **People repository duplication (A1-008) is resolved in the current provider graph.** One `DriftPeopleRepository` is injected into `PersonService` and all People consumers; the old `DriftPeopleStore` adapter is not present in active source.
 2. **Occurrence identity and constraints** — one mutable row per person (ADR-08); no FKs, no NOT NULL birthday, no per-cycle history (DEC-026/032).
 3. **Declared but unassigned `BirthdayStatus` values** (`created`, `messageNotPrepared`, `messageReviewed`, `readyForDelivery`) — dead vocabulary or missing transitions ([§9.2](#92-state-machines)).
 4. **Native reminder recovery gaps** — no time-zone/time-set receivers (A1-007); `cancelAll` clears unrelated notifications.
@@ -1408,11 +1412,11 @@ Rows whose legacy claim is **not true at the working tree**, or whose target is 
 |---|---|---|
 | Callable count | "19 callables + 2 schedulers"; "17 callables" | **18 callables + 2 schedulers** (API-001..020) |
 | Backup encryption | AES-GCM backup/envelope; zero-PII cloud | Plaintext owner-scoped (ADR-04) |
-| Schema version | v5/v6 "no unique constraint" | v7 with unique `person_id` index |
+| Schema version | v5/v6/v7 "no cycle unique constraint" | v10 with unique `(person_id, cycle_year)` index and birthday/draft tombstones |
 | Navigation | Five tabs | Four shell destinations + Settings route |
 | BYOK | Works without Pro | Entitlement checked first (ADR-05) |
 | Purchase App Check | Conditional on `enforceAppCheckOnPurchase` | Always enforced (ADR-06) |
-| Person model duplication (GAP-04/17) | Two `Person` classes | One class; duplicate is the two Drift people adapters |
+| Person model/repository duplication (GAP-04/17/A1-008) | Two `Person` classes and two active people adapters | One `Person` class and one active PeopleRepository adapter; the second-adapter claim is stale |
 | Design tokens (GAP-14) | Resolved to one source | Two systems remain (A3-012) |
 | Cloud rules | "rules deny every direct client read/write" | Owner paths for `backup`, `generations`, direct children and `entitlement` (read) are client-reachable ([§7.6](#76-firestore-path-template-inventory-28-templates)) |
 | SMS dispatch | Approved personal-flavor midnight dispatch | Gated off in Dart and Kotlin (ADR-13) |
