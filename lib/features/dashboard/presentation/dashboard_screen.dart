@@ -354,10 +354,10 @@ class DashboardScreen extends ConsumerWidget {
           const SizedBox(height: 6),
           Text(
             totalTracked == 0
-                ? 'Add friends and family so AI-Birthday can prepare personalized greetings right on time.'
+                ? 'Add friends and family to keep their birthdays in one place and prepare personal greetings when you are ready.'
                 : actionNeededCount > 0
                 ? '$actionNeededCount greeting ${actionNeededCount == 1 ? 'requires' : 'require'} review before sending.'
-                : 'No urgent actions needed. Messages will be prepared ahead of upcoming dates.',
+                : 'No urgent actions needed. You can prepare a greeting whenever you are ready.',
             style: TextStyle(
               fontSize: 14,
               color: theme.colorScheme.onSurfaceVariant,

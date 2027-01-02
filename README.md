@@ -2,7 +2,7 @@
 
 AI-Birthday is a **local-first Android app that helps you remember people's birthdays and send personal wishes**. It keeps your birthday records on the device, reminds you in time, helps you draft a message (manually or with AI you control), and hands the message to WhatsApp, Messages/SMS, Instagram, Snapchat, LinkedIn, or the native share sheet **for you to review and send**. WhatsApp and SMS open pre-filled; social apps use their targeted Android text-sharing entry point where supported. It never claims a message was delivered unless you confirm it.
 
-> **Status (working tree, 2026-11-28).** `flutter analyze` is clean; the full Flutter suite passes (743 tests, excluding goldens) and both shell goldens pass against the redesigned navigation. The Play debug APK built and launched on a connected Android 15 device; release builds and full device journeys remain unverified. Firebase Functions and Hosting verification counts below are from the earlier recorded snapshot; deployment is not evidenced. See [IMPLEMENTATION.md](IMPLEMENTATION.md) for verification limits.
+> **Latest verified CI baseline (2026-12-30).** The `main` commit `084585ac` passed all three CI jobs: 747 Flutter tests; 101 Functions tests plus 27 Firestore emulator tests; Hosting checks/build; Play and personal release APK builds; Play manifest permission guard; and production dependency audit. This is CI evidence, not proof of real-device user journeys or production deployment. See [docs/IMPLEMENTATION.md](docs/IMPLEMENTATION.md) for limits.
 
 ## Main capabilities
 
@@ -21,7 +21,7 @@ Automatic SMS and automatic message preparation are **disabled by default and no
 
 ## Technology stack
 
-Flutter and Dart (`>=3.12.0 <4.0.0`), Riverpod, go_router, Drift/SQLite (schema v7), flutter_secure_storage, Firebase (Auth, App Check, Firestore, Functions), Google Play Billing (`in_app_purchase`), Kotlin native layer (notifications, alarms, Gemini Nano bridge, gated SMS adapter), TypeScript backend (Functions, Vitest) and a Vite/TypeScript Hosting site. Exact versions: [pubspec.yaml](pubspec.yaml), [backend/functions/package.json](backend/functions/package.json), [backend/hosting/package.json](backend/hosting/package.json).
+Flutter and Dart (`>=3.12.0 <4.0.0`), Riverpod, go_router, Drift/SQLite (schema v10), flutter_secure_storage, Firebase (Auth, App Check, Firestore, Functions), Google Play Billing (`in_app_purchase`), Kotlin native layer (notifications, alarms, Gemini Nano bridge, gated SMS adapter), TypeScript backend (Functions, Vitest) and a Vite/TypeScript Hosting site. Exact versions: [pubspec.yaml](pubspec.yaml), [backend/functions/package.json](backend/functions/package.json), [backend/hosting/package.json](backend/hosting/package.json).
 
 ## Repository structure
 

@@ -99,6 +99,30 @@ void main() {
     expect(find.text('2025 · turns 1'), findsOneWidget);
   });
 
+  testWidgets(
+    'does not show a non-positive age before the recorded birth year',
+    (tester) async {
+      final store = FakePeopleRepository();
+      addTearDown(store.close);
+      await store.savePerson(
+        person(
+          id: 'future-born',
+          name: 'Future Born',
+          month: 2,
+          day: 5,
+          birthYear: 2030,
+        ),
+      );
+
+      await pumpHarness(tester, store);
+      await openDay(tester, '5');
+
+      expect(find.text('Future Born'), findsOneWidget);
+      expect(find.textContaining('turns'), findsNothing);
+      expect(tester.takeException(), isNull);
+    },
+  );
+
   testWidgets('resolves a Feb 29 birthday to Feb 28 in a non-leap year', (
     tester,
   ) async {

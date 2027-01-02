@@ -1,6 +1,6 @@
 # AI-Birthday — Implementation status, quality and release readiness
 **Purpose and scope.** This document is the canonical record of what is implemented, what is verified, what is broken or open, what changed in the current transformation, and what stands between the repository and a release. It covers the Flutter app (`lib/`), the Android native layer (`android/`), the Firebase control plane (`backend/functions`), the public Hosting site (`backend/hosting`) and the test and CI assets. Product intent lives in [PRODUCT.md](PRODUCT.md), structure and data model in [ARCHITECTURE.md](ARCHITECTURE.md), security and privacy rules in [SECURITY.md](SECURITY.md), and deployment and runbooks in [OPERATIONS.md](OPERATIONS.md); this document does not repeat them.
-**Status & evidence (2026-11-28).** The current tree is `main` at `c4aace16` plus extensive uncommitted app/documentation changes. `flutter analyze` is clean; the full Flutter suite passes 743 tests excluding goldens; the two shell goldens pass against updated baselines; and the documentation graph validator passes. The Play debug APK built and launched on Android 15. Functions (91), Hosting (12) and Firestore emulator (22) results are from an earlier snapshot and were not rerun here. Full feature/device journeys, release build, and production deployment are unverified.
+**Current evidence (2027-01-02).** The audited baseline is `main` at `084585ac73269d936f64b26a966f107eecd692ab`. GitHub Actions run [52711567878](https://github.com/yhsomani/AI-Birthday/actions/runs/52711567878) completed successfully on 2026-12-30: 747 Flutter tests; 101 Cloud Functions tests and 27 Firestore emulator tests; Hosting check/build; Play and personal release APK builds; Play APK manifest guard; and production dependency audit. These are CI results, not device or production observations. This audit branch adds dashboard copy and calendar regression coverage and still requires its own CI run.
 **Evidence tags used.** `[IMPLEMENTED]` `[PARTIAL]` `[NOT IMPLEMENTED]` `[BROKEN]` `[MOCKED]` `[UNREACHABLE]` `[UNKNOWN]` for features; `FIXED / PARTIAL / OPEN / UNCONFIRMED` for audit issues; `[APPROVED] [PROPOSED] [OPEN] [DEPRECATED]` for decisions and legacy proposals.
 
 **Contents**
@@ -22,30 +22,30 @@
 ### 1.1 Snapshot
 | Item | Value (computed from the repository) |
 |---|---|
-| Branch / HEAD | `main` @ `c4aace16`; uncommitted fixes on top (nothing committed by this transformation) |
+| Branch / HEAD | Audit baseline: `main` @ `084585ac`; current changes: `audit/navigation-and-feature-inventory-2027-01` (CI pending at time of this update) |
 | Working tree | At the final verification run: 94 modified tracked files outside documentation (+3,998 / −1,360 lines, of which about 77 files carry comment-only `legacy SSOT` reference edits), 38 untracked files (3 new `lib/` files, 13 new test files, the six new canonical documents and `docs/graph/`), and 225 deleted legacy documents (recoverable from Git commit `c4aace16`). Exact counts change as the tree changes; recompute with `git status` and `git diff --numstat`. |
 | Tracked files / commits | 578 tracked files at HEAD; 788 commits (2026-05 → 2026-11) |
-| Dart source | 95 tracked `lib/` Dart files (98 in the working tree incl. 3 new files); 5 tracked Kotlin files (3 under `android/`: [BirthdayNotificationReceiver.kt](android/app/src/main/kotlin/com/yashsomani/ai_birthday/BirthdayNotificationReceiver.kt), [BirthdaySmsReceiver.kt](android/app/src/main/kotlin/com/yashsomani/ai_birthday/BirthdaySmsReceiver.kt), [MainActivity.kt](android/app/src/main/kotlin/com/yashsomani/ai_birthday/MainActivity.kt)) |
-| Local DB schema | Drift `schemaVersion` 7 ([app_database.dart](lib/core/database/app_database.dart)) |
+| Dart source | 119 Dart files under `lib/`; 98 `*_test.dart` files under `test/`; native Kotlin entry points: `BirthdayNotificationReceiver.kt`, `BirthdaySmsReceiver.kt`, and `MainActivity.kt` |
+| Local DB schema | Drift `schemaVersion` 10 ([app_database.dart](lib/core/database/app_database.dart)) |
 | App version / SDK | `pubspec.yaml` version `1.0.0+1`, Dart SDK `>=3.12.0`; CI pins Flutter 3.47.6 |
 | Platforms | Android only (no `ios/` directory); flavors `play` (no `SEND_SMS`) and `personal` (has `SEND_SMS`) |
 | Feature registry | 191 nodes: the 82 original features plus 109 nodes added from the audits ([docs/graph/feature-registry.json](docs/graph/feature-registry.json)); statuses in §2 |
 
-Documentation figures that disagree with these numbers (460/464/517 tests, schema v5/v6, 50-node registry, two-adapter claims) are historical; see §1.6 and §9.
+Older counts (including 743 Flutter tests, schema v7, and the two-people-adapter warning) are historical. Current schema and repository ownership are described in [ARCHITECTURE.md](ARCHITECTURE.md); the 2026-12-30 CI run is the latest verified baseline.
 
 ### 1.2 Baseline versus after-fix verification
 Commands were run from the repository root (Flutter) or the package directory (backend). "Baseline" is the working tree at HEAD before the fixes; "After" is the current working tree.
 | Check | Baseline (HEAD) | After fixes | Notes |
 |---|---|---|---|
 | `flutter analyze` | 30 infos, exit 1 (the CI step would fail) | No issues | 35 `prefer_initializing_formals` hints (the 30 baseline infos plus 5 introduced by new code) fixed with `dart fix`; 1 unnecessary import removed |
-| `flutter test --exclude-tags golden` | 517 passed | **743 passed / 0 failed** | Full suite rerun after fixing responsive scroll and stale handoff expectations. |
+| `flutter test --exclude-tags golden` | 517 passed (historical baseline) | **747 passed / 0 failed in CI on main `084585ac`** | GitHub Actions run 52711567878; audit-branch changes are pending their own CI. |
 | Targeted delivery and responsive UI tests | — | **Passed** | Platform URI builder, targeted native-share payload, Studio handoff, responsive mobile/design-system, dashboard/history/person form, and shell tests |
 | Golden: [shell_goldens_test.dart](test/app/shell_goldens_test.dart) | Existing light/dark baselines | **2 passed after regeneration** | Navigation appearance changed intentionally; CI runs goldens as a separate step |
 | Android/Kotlin compile | — | Play debug APK built successfully | Installed/launched on Android 15; release build and full feature journeys are not verified |
 | Documentation graph | — | `build_graph.py --check` and `validate_docs.py` pass | Validator now recognizes the canonical documents under `docs/` and the active people repository paths. |
-| Functions `npm run check` (`backend/functions`) | 81 tests | **91 tests** (12 files) | Excludes emulator suites |
+| Functions tests (`backend/functions`) | 91 tests (older snapshot) | **101 tests** (15 files) in CI | Separate Firestore emulator suite: 27 tests in 2 files. |
 | Firestore emulator suites | Not run | **22/22 passed** | Run manually under OpenJDK 21; `npm run test:emulator` is not runnable offline |
-| Hosting `npm run check` (`backend/hosting`) | Passed | Passed — 12 tests (3 files) | A CSP assertion was added for A4-001 |
+| Hosting (`backend/hosting`) | Previously passed | **Typecheck, tests and production build passed in CI** | Hosting job succeeded in run 52711567878. |
 | `dart format --output=none --set-exit-if-changed .` (CI "Verify Formatting" step) | Not run at HEAD; one file ([gemini_nano_platform.dart](lib/core/platform/gemini_nano_platform.dart)) was already unformatted, so the CI step would also have failed on the baseline | **Passes** (198 files, 0 changed) after `dart format` was applied to 3 files | Re-run at the end of the transformation |
 | Play debug APK (`assemblePlayDebug`) | Built | Built | Output recorded during the baseline run |
 | Knowledge-base validator (legacy docs) | 29 markdown files, 776 links, 0 errors | n/a | Validated legacy `docs/knowledge`; the files are being consolidated |
@@ -57,11 +57,11 @@ Commands were run from the repository root (Flutter) or the package directory (b
 | Not executed | Consequence |
 |---|---|
 | Device or Android-emulator UI journeys (`integration_test/device_journey_test.dart`, reminders, reboot, exact alarms, contacts, share/WhatsApp/SMS handoff, Nano/AICore) | All native behaviour is compile-checked or fake-backed only [UNKNOWN] on devices |
-| CI-only steps: `flutter build apk --release` (both flavors) and `npm audit --omit=dev --audit-level=high`; functions `npm run check` (typecheck, lint, tests) did pass but `npm run build` was not separately run | Release-build and audit results are unknown |
-| `npm audit` (functions and hosting) | Dependency advisories are unreviewed for this commit; legacy sources recorded 8 moderate runtime advisories (uuid via Firebase Admin 13.x) as of 2026-07-12 |
+| Production deployment and signed AAB | Not run in latest CI | Release APKs for both `play` and `personal` flavors were built as unsigned CI artifacts; no signed AAB or production deployment evidence. |
+| Android device journeys | Not run in latest CI | Real notification/alarm permission behavior, reboot/time-zone handling, contact picker, external-app handoff and Nano/AICore remain device-unverified. |
 | Release APK / AAB build and signing | No signed artefact exists; signing needs `android/key.properties` or CI signing |
 | CSP browser test of the Hosting page (A4-001 fix) | The Google popup-auth CSP change is unproven in a browser |
-| CI run on the exact working-tree commit | Local results are not CI evidence; the aapt2 manifest guard (A4-008) has never run |
+| CI on current audit branch | Pending | The green run cited above is on `main` before this branch's source/test changes. |
 | Live Play Billing, App Check/Play Integrity, Firebase deployment, deployed `verifyPurchase` | Server/purchase behaviour is emulator- and fake-verified only |
 | Real-user database inventory | Data-quality rates (duplicates, malformed phones, leap days) are unknown (§10.1) |
 
@@ -106,7 +106,7 @@ Statuses start from [feature-registry.json](docs/graph/feature-registry.json) (s
 | `NAV` | Navigation shell | [IMPLEMENTED] | HIGH | [router.dart](lib/app/router.dart) | 1 | 4 shell destinations (not 5). Deep-link handler registered only in AppScaffold (A1-023 PARTIAL). |
 | `DASH` | Today, upcoming and action dashboard | [IMPLEMENTED] | HIGH | [dashboard_screen.dart](lib/features/dashboard/presentation/dashboard_screen.dart) | 1 | Was BROKEN for persons with a recipient timezone (A1-001, now FIXED). Legacy Feb-29 rows without policy still skipped (A1-013, OPEN). |
 | `PEOPLE` | People management | [IMPLEMENTED] | HIGH | [people_screen.dart](lib/features/people/presentation/people_screen.dart) | 0 |  |
-| `PEOPLE-CRUD` | Create, edit, soft-delete, undo | [PARTIAL] | MEDIUM | [person_service.dart](lib/features/people/application/person_service.dart) | 1 | Clear-field semantics fixed (A1-004). Undo only via SnackBar though dialog says 'at any time'; soft-deleted PII never purged (A1-011, OPEN). |
+| `PEOPLE-CRUD` | Create, edit, soft-delete, undo | [PARTIAL] | MEDIUM | [person_service.dart](lib/features/people/application/person_service.dart) | 1 | Clear-field semantics fixed (A1-004). Undo is via the immediate Snackbar prompt and the confirmation copy accurately describes it; soft-deleted PII retention/purge remains open (A1-011). |
 | `PEOPLE-VALIDATE` | Form validation and normalized fields | [PARTIAL] | MEDIUM | [person_input_validator.dart](lib/features/people/domain/person_input_validator.dart) | 1 | `relationshipTooLong` rule is dead (compares enum name length, A1-030); relationship now a dropdown (A1-005). |
 | `PEOPLE-IMPORT` | Import review and selection | [IMPLEMENTED] | MEDIUM | [people_screen.dart](lib/features/people/presentation/people_screen.dart) | 0 | Valid rows imported, per-row failures reported (A1-006). |
 | `PEOPLE-CSV` | CSV parse, diagnostics and duplicate hints | [PARTIAL] | MEDIUM | [contact_csv_service.dart](lib/features/people/data/contact_csv_service.dart) | 1 | Export is not a lossless backup: facts joined with ';', `autoSendPolicy` not exported (A1-024, OPEN). |
@@ -114,20 +114,20 @@ Statuses start from [feature-registry.json](docs/graph/feature-registry.json) (s
 | `PEOPLE-EXPORT` | CSV export and share sheet | [IMPLEMENTED] | HIGH | [contact_csv_service.dart](lib/features/people/data/contact_csv_service.dart) | 1 | 16-column CSV + share sheet; not a full-fidelity backup (D2-025-09). |
 | `BIRTH` | Birthday recurrence and lifecycle | [IMPLEMENTED] | HIGH | [birthday_engine.dart](lib/features/birthdays/domain/birthday_engine.dart) | 0 |  |
 | `BIRTH-CALC` | Next birthday, timezone, leap-day policy | [IMPLEMENTED] | HIGH | [birthday_engine.dart](lib/features/birthdays/domain/birthday_engine.dart) | 1 | Per-person leap-day policy implemented; `Birthday.calculate*` and `effectiveTimezone` are dead alternates (A1-014). |
-| `BIRTH-CYCLE` | Lifecycle refresh and occurrence rollover | [IMPLEMENTED] | HIGH | [birthday_lifecycle_service.dart](lib/features/birthdays/application/birthday_lifecycle_service.dart) | 1 | Schema v7 stores a `yyyy-MM-dd` calendar date; lifecycle compares y/m/d (A1-001). Midnight timer only; no lifecycle refresh on resume (A1-027, OPEN). |
-| `CAL` | Interactive calendar and day detail | [IMPLEMENTED] | MEDIUM | [calendar_screen.dart](lib/features/calendar/presentation/calendar_screen.dart) | 1 | Duplicate leap resolver (A1-014); 'turns <=0' label (A1-031); reads `personListProvider` unlike Dashboard/People (D3 #29). |
+| `BIRTH-CYCLE` | Lifecycle refresh and occurrence rollover | [IMPLEMENTED] | HIGH | [birthday_lifecycle_service.dart](lib/features/birthdays/application/birthday_lifecycle_service.dart) | 1 | Schema v10 retains `yyyy-MM-dd` calendar dates; lifecycle compares calendar components (A1-001). App resume re-plans reminders; a local-midnight lifecycle refresh remains the active boundary. |
+| `CAL` | Interactive calendar and day detail | [IMPLEMENTED] | MEDIUM | [calendar_screen.dart](lib/features/calendar/presentation/calendar_screen.dart) | 1 | Calendar omits age labels when the displayed occurrence precedes the recorded birth year. A regression test for this boundary was added on the audit branch; pending branch CI. Duplicate leap-day resolution remains a refactor opportunity (A1-014). |
 | `REM` | Local birthday reminders | [PARTIAL] | MEDIUM | [reminder_service.dart](lib/features/reminders/application/reminder_service.dart) | 0 | Cold-start + resume re-plan with plan stamp (A1-002/003/010 FIXED). No Kotlin TIMEZONE_CHANGED/TIME_SET receivers (A1-007 PARTIAL). Device behaviour never observed. |
 | `REM-RULES` | Offset and quiet-hour schedule planning | [IMPLEMENTED] | HIGH | [reminder_schedule.dart](lib/features/reminders/domain/reminder_schedule.dart) | 1 | Quiet-hours frame vs spec UNCONFIRMED (A1-015). |
 | `REM-PREFS` | Persisted reminder and privacy settings | [IMPLEMENTED] | HIGH | [reminder_settings_controller.dart](lib/features/reminders/application/reminder_settings_controller.dart) | 1 | Plan stamp stored as `plan_state` row in ReminderSettingsEntries. |
 | `REM-NATIVE` | Android alarm and notification adapter | [IMPLEMENTED] | LOW | [BirthdayNotificationReceiver.kt](android/app/src/main/kotlin/com/yashsomani/ai_birthday/BirthdayNotificationReceiver.kt) | 1 | Source-present only; no Kotlin tests, no device/reboot run (GAP-07). Reminder JSON holds names unless hideNames (A1-021). |
 | `STUDIO` | Message Studio | [IMPLEMENTED] | HIGH | [message_studio_screen.dart](lib/features/message_studio/presentation/message_studio_screen.dart) | 0 | `message_studio_screen.dart` is 2,059 lines (A2-028). |
-| `STUDIO-DRAFT` | Manual editing and autosave | [IMPLEMENTED] | MEDIUM | [message_studio_screen.dart](lib/features/message_studio/presentation/message_studio_screen.dart) | 1 | Autosave no longer discards queued AI result (A2-001/003/004 FIXED); `dispose()` still does not flush, failed save has no Discard (A2-024, OPEN). |
+| `STUDIO-DRAFT` | Manual editing and autosave | [IMPLEMENTED] | MEDIUM | [message_studio_screen.dart](lib/features/message_studio/presentation/message_studio_screen.dart) | 1 | Draft revision guard and lifecycle autosave protect newer AI results (A2-001/003/004 fixed). Failed saves expose Save now and a confirmed Discard edits path (A2-024 fixed). A synchronous flush from widget `dispose()` remains separate lifecycle debt. |
 | `STUDIO-AI` | AI generation and durable request | [IMPLEMENTED] | HIGH | [ai_job_handler.dart](lib/features/jobs/application/ai_job_handler.dart) | 1 |  |
 | `STUDIO-EDIT` | Rewrite, translate and variations | [PARTIAL] | MEDIUM | [message_studio_screen.dart](lib/features/message_studio/presentation/message_studio_screen.dart) | 1 | Variations run sequentially/tolerantly but are not a durable job type (A2-012 PARTIAL). |
 | `AI` | AI providers and routing | [IMPLEMENTED] | HIGH | [ai_router.dart](lib/features/ai/domain/ai_router.dart) | 1 | Entitlement-first router; stale-comment finding (GAP-01) was already resolved at the registry snapshot. |
-| `AI-BYOK` | User Gemini API credential and provider | [IMPLEMENTED] | HIGH | [user_gemini_api_provider.dart](lib/features/ai/data/user_gemini_api_provider.dart) | 1 | HTTP timeout does not cancel the socket (A2-020); key field lacks IME-privacy flags (A3-021). |
+| `AI-BYOK` | User Gemini API credential and provider | [IMPLEMENTED] | HIGH | [user_gemini_api_provider.dart](lib/features/ai/data/user_gemini_api_provider.dart) | 1 | HTTP timeout does not cancel the socket (A2-020). Gemini key input disables suggestions, autocorrect and personalized IME learning (A3-021 fixed). |
 | `AI-NANO` | Native Gemini Nano adapter | [IMPLEMENTED] | LOW | [gemini_nano_provider.dart](lib/features/ai/data/gemini_nano_provider.dart) | 0 | No unit tests for provider/bridge/Kotlin; availability on hardware unverified. |
-| `AI-PROMPT` | User-fact-bounded prompt assembly | [IMPLEMENTED] | MEDIUM | [ai_prompt_builder.dart](lib/features/ai/domain/ai_prompt_builder.dart) | 1 | Untrusted-data delimiters are not escaped (A2-033, OPEN). |
+| `AI-PROMPT` | User-fact-bounded prompt assembly | [IMPLEMENTED] | MEDIUM | [ai_prompt_builder.dart](lib/features/ai/domain/ai_prompt_builder.dart) | 1 | User-controlled values escape angle brackets before being placed inside untrusted-data delimiters; injection delimiters are covered by a regression test (A2-033 fixed). |
 | `SEND` | User-controlled delivery handoffs | [IMPLEMENTED] | HIGH | [whatsapp_handoff_builder.dart](lib/features/delivery/data/whatsapp_handoff_builder.dart) | 0 |  |
 | `SEND-WA` | WhatsApp click-to-chat URL | [IMPLEMENTED] | MEDIUM | [whatsapp_handoff_builder.dart](lib/features/delivery/data/whatsapp_handoff_builder.dart) | 1 | No `canLaunchUrl` precheck (D3 #42). |
 | `SEND-SMS` | SMS delivery handoff | [IMPLEMENTED] | HIGH | [sms_delivery_service.dart](lib/features/delivery/data/sms_delivery_service.dart) | 0 | URI encoding + number validation fixed (A2-018). |
@@ -196,7 +196,7 @@ The audits identified behaviours that the registry does not model as separate no
 | `PEOPLE-POPUP-ACTIONS / PEOPLE-DETAILS-MODAL` | `PEOPLE` | [IMPLEMENTED] | MEDIUM |  |
 | `PEOPLE-LEAP-REPAIR` | `PEOPLE` | [PARTIAL] | MEDIUM | 'Choose celebration date' badge only on People (A1-013). |
 | `PEOPLE-RELATIONSHIP-COERCE` | `PEOPLE` | [IMPLEMENTED] | MEDIUM | Was BROKEN; replaced by enum dropdown (A1-005). |
-| `PEOPLE-REPO-DUP` | `PEOPLE/DB` | [UNREACHABLE] | HIGH | Two Drift people repositories still exist; dead write paths (A1-008 OPEN). `DriftPeopleStore.save` null-column upsert bug fixed (A1-004). |
+| `PEOPLE-REPO-DUP` | `PEOPLE/DB` | [UNREACHABLE] | HIGH | Historic duplicate-adapter node; current provider graph wires one `DriftPeopleRepository` through `peopleRepositoryProvider` and `PersonService` (A1-008 fixed). |
 | `PEOPLE-IMPORT-BATCH` | `PEOPLE` | [IMPLEMENTED] | MEDIUM | `PersonService.importValidRows` (A1-006). |
 | `REM-HIDE-NAMES` | `REM-PREFS` | [IMPLEMENTED] | MEDIUM |  |
 | `REM-DEFER-QUIET` | `REM` | [IMPLEMENTED] | MEDIUM | Evaluated in recipient frame (A1-015 UNCONFIRMED). |
@@ -278,27 +278,27 @@ Computed from [docs/graph/feature-registry.json](docs/graph/feature-registry.jso
 | UNKNOWN | 2 |
 | Total | 191 |
 
-The earlier knowledge portal recorded the original 82 features as 76 implemented, 3 partially-implemented and 3 not-implemented (before the audits). `docs/graph/tools/validate_docs.py` cross-checks the status tags in PRODUCT.md and this document against the registry.
+The earlier knowledge portal recorded the original 82 features as 76 implemented, 3 partially-implemented and 3 not-implemented (before the audits). The machine registry snapshot metadata was refreshed on 2027-01-02; its 191 feature nodes remain source-presence mappings, not runtime certification. `docs/graph/tools/validate_docs.py` cross-checks the status tags in PRODUCT.md and this document against the registry.
 
 ### 2.4 Registry corrections
 Changes to registry status or wording that the code audits require. They have been applied to [feature-registry.json](docs/graph/feature-registry.json) (statuses, notes and added nodes) in the same change that adopted this document.
 | Correction | Evidence |
 |---|---|
 | `AUTO-PREP` and `SEND-SMS-AUTOMATION`: IMPLEMENTED → UNREACHABLE. `ProductCapabilities.autoPrepare` and `automaticSms` default to false, the Play flavor lacks `SEND_SMS`, and no production wiring enables them. | [product_capabilities.dart](lib/core/config/product_capabilities.dart) and the flavor manifests |
-| `BIRTH-LEAP-RESOLUTION`: now IMPLEMENTED (calendar-date storage fixes Feb-29 round-trip, A1-001). | schema v7 and `birthday_lifecycle_timezone_test.dart` |
-| `REM`, `PEOPLE-CRUD`, `SETTINGS`, `THEME`, `BIRTH-TIMEZONE`, `STUDIO-EDIT`, `SEND-TRUTH`: IMPLEMENTED → PARTIAL (open P2 issues remain: A1-007, A1-008, A3-003, A3-012, A2-012 …). | §4.1 |
-| "Two Person classes" is not true: `people/domain/person.dart` re-exports `models/person.dart`. The real duplication is two Drift people repositories (A1-008). | GAP-04 refuted, §4.3 |
-| Tab count is four (not three), schema v7 (not v5/v6). | [app_database.dart](lib/core/database/app_database.dart) |
+| `BIRTH-LEAP-RESOLUTION`: now IMPLEMENTED (calendar-date storage fixes Feb-29 round-trip, A1-001). | schema v10 and `birthday_lifecycle_timezone_test.dart` |
+| `REM`, `PEOPLE-CRUD`, `SETTINGS`, `THEME`, `BIRTH-TIMEZONE`, `STUDIO-EDIT`, `SEND-TRUTH`: IMPLEMENTED → PARTIAL where residual issues remain (A1-007, A1-011, A3-003, A3-012, A2-012 …). The former A1-008 dual-People-repository warning is resolved against the current composition root. | §4.1 and current source revalidation |
+| "Two Person classes" is not true: `people/domain/person.dart` re-exports `models/person.dart`. The current provider graph also has one active PeopleRepository adapter; the previous two-repository warning (A1-008) is stale and now fixed in the issue register. | GAP-04 refuted, §4.3 and provider graph |
+| Tab count is four (not three); current database schema is v10 (the v5/v6/v7 references are historical). | [app_database.dart](lib/core/database/app_database.dart) |
 | `lib/ui` does not exist; both design-token systems live in `lib/shared/design_system`. | GAP-14 / A3-012 |
 
 
 ## 3. Changes made in this transformation
-All changes remain uncommitted in the working tree on `main`. The current tree includes the broader UI redesign, updated product/architecture/readiness docs, responsive design-system components, and a selected-platform messaging handoff. Android manifest and `MainActivity.kt` are changed for targeted native shares. Earlier remediation items remain represented below.
+Changes from the 2026-11 audit snapshot are historical; the current audit work is on branch `audit/navigation-and-feature-inventory-2027-01`, based on `main` @ `084585ac`. This branch contains a Dashboard copy correction, Calendar boundary test, and refreshed current-source inventories. Its CI is pending until the pull request is opened. Android manifest and `MainActivity.kt` are changed for targeted native shares. Earlier remediation items remain represented below.
 
 ### 3.1 Summary by theme
-- **Data correctness (schema v7).** `birthdays.date` is now a `yyyy-MM-dd` calendar-date text column (A1-001), a unique index on `birthdays.person_id` removes duplicate occurrences with dedupe by newest row, drafts and events moved to the survivor and queued jobs of removed rows deleted (A1-009), and `message_drafts.revision` is a monotonic column used for stale-write checks (A2-004). The lifecycle self-heals instead of throwing `StateError`.
+- **Data correctness (schema v10).** `birthdays.date` is a `yyyy-MM-dd` calendar-date text column (A1-001); the current uniqueness key is `(person_id, cycle_year)` (A1-009 and later cycle-identity changes); `message_drafts.revision` is monotonic for stale-write checks (A2-004); birthday and draft tombstone columns were added in v10.
 - **Reminders.** App start and resume now re-plan via `reminderBootstrapProvider` and `AppLifecycleListener.onResume`, guarded by a plan stamp (timezone offset, date and ok-flag) stored in `ReminderSettingsEntries` (A1-002); planning waits for loaded settings and is serialised (A1-003); failures surface as `syncError` and retry (A1-010). Native timezone/time-change receivers are still missing (A1-007 PARTIAL).
-- **People and import.** Clear semantics for phone/email/notes/facts and a fix for the `DriftPeopleStore.save` null-column upsert bug (A1-004), relationship dropdown (A1-005), per-row import results (A1-006).
+- **People and import.** One PeopleRepository adapter is wired through `peopleRepositoryProvider`; PersonService and view models share it. Clear semantics for phone/email/notes/facts, relationship dropdown and per-row import results remain covered by their feature tests. The old DriftPeopleStore duplicate-adapter finding is resolved (A1-008).
 - **Message Studio and jobs.** Autosave no longer discards queued AI results and conflicts are surfaced (A2-001); neutral display of skipped jobs (A2-002); no empty-body drafts (A2-003); retry timer and dirty flag (A2-005); exhausted job rows failed on recovery/claim (A2-006); handler timeout (A2-007); guarded draft state transitions (A2-008); separate launch-failure and evidence-write-failure handling with retry records (A2-011); SMS URI encoding and number validation (A2-018). Variation generation is sequential and tolerant but still not a durable job (A2-012 PARTIAL).
 - **Responsive UI and platform messaging.** The app shell adapts bottom navigation/rail to viewport width; shared responsive containers and editorial empty/error/skeleton states are used across major screens. WhatsApp and SMS remain message-prefilled; Instagram, Snapchat and LinkedIn use a package-targeted Android text-share intent as the closest supported native handoff. Direct chat/recipient selection is not promised where platforms restrict it. Added URI, MethodChannel payload and Studio handoff tests; Android device behavior remains unverified.
 - **Purchase and auth client.** Purchase binding is SHA-256 of a versioned prefix plus the uid, with a legacy-UUID tolerance guarded by server-side ownership (A3-001); App Check is required before the Play sheet (A3-005); real `ProductDetails.price` (A3-006); purchase UI state lives in the notifier (A3-007); 30 s auth HTTP timeouts (A3-008); global error handlers (A3-009); secure-storage read error is distinct from "missing" (A3-010, with a residual risk noted in §4.1); contrast fixes (A3-011, A3-013); UTC backup timestamps (A3-014).
@@ -309,13 +309,13 @@ All changes remain uncommitted in the working tree on `main`. The current tree i
 Residuals worth knowing before relying on a fixed item: A3-010 treats a secure-storage read error as "onboarding complete" in memory; A4-001 is not browser-tested and `frame-src` may need the `authDomain` if it is not `*.firebaseapp.com`; A4-008 has not run in CI; the restore path does not carry the draft `revision`; native `cancelAll` can clear unrelated notifications.
 
 ### 3.2 Fix ledger by audit ID
-35 issues FIXED and 6 PARTIAL across A1–A4. "Verification" lists the test or run that exercises the change; test paths are relative to the repository root.
+45 issues FIXED and 7 PARTIAL across A1–A4 in the current machine issue register. The current status is based on source/test revalidation as of 2027-01-02; branch-only changes are still awaiting CI. "Verification" lists the test or run that exercises the change; test paths are relative to the repository root.
 | ID | P | Status | Problem | Files changed | Tests / verification |
 |---|---|---|---|---|---|
-| `A1-001` | P1 | FIXED | `birthdays.date` persisted as an instant; read-back gave the wrong calendar day, perpetual rollover deleted drafts, 'days until' off by one | `lib/core/database/app_database.dart` (schema v7, `yyyy-MM-dd` text), `drift_repositories.dart`, `birthday_lifecycle_service.dart`, `person_service.dart` | v6->v7 migration test with real rows; timezone matrix TZ=UTC/America/New_York/Asia/Kolkata (`test/features/birthdays/application/birthday_lifecycle_timezone_test.dart`); roundtrip test; current full suite passes 743 |
+| `A1-001` | P1 | FIXED | `birthdays.date` persisted as an instant; read-back gave the wrong calendar day, perpetual rollover deleted drafts, 'days until' off by one | `lib/core/database/app_database.dart` (schema v10, `yyyy-MM-dd` text), `drift_repositories.dart`, `birthday_lifecycle_service.dart`, `person_service.dart` | v6->v7 migration test with real rows; timezone matrix TZ=UTC/America/New_York/Asia/Kolkata (`test/features/birthdays/application/birthday_lifecycle_timezone_test.dart`); roundtrip test; 747 Flutter tests passed in main CI 52711567878 |
 | `A1-002` | P1 | FIXED | One-shot alarms re-planned only on person/settings mutation; no cold-start, resume or annual re-plan | `lib/features/reminders/application/reminder_bootstrap.dart`, `reminder_plan_stamp.dart`, `lib/app/app.dart` | `test/features/reminders/application/reminder_replan_test.dart`; device behaviour NOT observed |
 | `A1-003` | P1 | FIXED | First read of settings returned defaults (enabled=false) and `sync` called `cancelAll()` after restore/first edit | `reminder_settings_controller.dart` (`ensureLoaded()`, serialised `replan()`; never plan from defaults; no `cancelAll` when nothing scheduled) | `reminder_replan_test.dart` |
-| `A1-004` | P2 | FIXED | Clearing phone/email/notes/facts was ignored (`copyWith` null = keep); `DriftPeopleStore.save` null-column upsert bug | `person_input.dart`, `models/person.dart` (clear flags), `core/database/drift_repositories.dart` | `test/features/people/application/person_service_clear_and_import_test.dart` |
+| `A1-004` | P2 | FIXED | Clearing phone/email/notes/facts was ignored (`copyWith` null = keep); legacy People adapter null-column upsert bug | `person_input.dart`, `models/person.dart` (clear flags), `features/people/data/drift_people_repository.dart` | `test/features/people/application/person_service_clear_and_import_test.dart` |
 | `A1-005` | P2 | FIXED | Free-text relationship coerced to 6-value enum, input lost on reopen | `person_form_screen.dart` (dropdown of `RelationshipCategory`) | `test/features/people/presentation/person_form_relationship_test.dart` |
 | `A1-006` | P2 | FIXED | One invalid row failed the whole batch | `person_service.dart` `importValidRows` (valid rows imported, per-row failures reported) | `person_service_clear_and_import_test.dart` |
 | `A1-007` | P2 | PARTIAL | No TIMEZONE_CHANGED/TIME_SET/DATE_CHANGED/exact-alarm-regrant receivers | Dart resume re-plan covers tz/clock change; `BirthdayNotificationReceiver.kt` unchanged (boot/package replace only) | Resume re-plan tested in Dart; no Kotlin tests exist; device not run |
@@ -373,17 +373,17 @@ Status semantics: **FIXED** — changed in the working tree (uncommitted, not de
 ### 4.1 P1 and P2 issues (individually)
 | ID | P | Feature | Problem | Status | Evidence path | Verification |
 |---|---|---|---|---|---|---|
-| `A1-001` | P1 | Birthdays / lifecycle / dashboard | `birthdays.date` persisted as an instant; read-back gave the wrong calendar day, perpetual rollover deleted drafts, 'days until' off by one | FIXED | `lib/core/database/app_database.dart` (schema v7, `yyyy-MM-dd` text), `drift_repositories.dart`, `birthday_lifecycle_service.dart`, `person_service.dart` | v6->v7 migration test with real rows; timezone matrix TZ=UTC/America/New_York/Asia/Kolkata (`test/features/birthdays/application/birthday_lifecycle_timezone_test.dart`); roundtrip test; full suite now 743 passed |
+| `A1-001` | P1 | Birthdays / lifecycle / dashboard | `birthdays.date` persisted as an instant; read-back gave the wrong calendar day, perpetual rollover deleted drafts, 'days until' off by one | FIXED | `lib/core/database/app_database.dart` (schema v10, `yyyy-MM-dd` text), `drift_repositories.dart`, `birthday_lifecycle_service.dart`, `person_service.dart` | v6->v7 migration + timezone matrix TZ=UTC/America/New_York/Asia/Kolkata (`birthday_lifecycle_timezone_test.dart`); 747 Flutter tests passed in main CI 52711567878 |
 | `A1-002` | P1 | Reminders | One-shot alarms re-planned only on person/settings mutation; no cold-start, resume or annual re-plan | FIXED | `lib/features/reminders/application/reminder_bootstrap.dart`, `reminder_plan_stamp.dart`, `lib/app/app.dart` | `test/features/reminders/application/reminder_replan_test.dart`; device behaviour NOT observed |
 | `A1-003` | P1 | Reminders / sync | First read of settings returned defaults (enabled=false) and `sync` called `cancelAll()` after restore/first edit | FIXED | `reminder_settings_controller.dart` (`ensureLoaded()`, serialised `replan()`; never plan from defaults; no `cancelAll` when nothing scheduled) | `reminder_replan_test.dart` |
-| `A1-004` | P2 | People edit | Clearing phone/email/notes/facts was ignored (`copyWith` null = keep); `DriftPeopleStore.save` null-column upsert bug | FIXED | `person_input.dart`, `models/person.dart` (clear flags), `person_repository.dart` | `test/features/people/application/person_service_clear_and_import_test.dart` |
+| `A1-004` | P2 | People edit | Clearing phone/email/notes/facts was ignored (`copyWith` null = keep); null-column upsert omitted cleared values | FIXED | `person_input.dart`, `models/person.dart` (clear flags), `features/people/data/drift_people_repository.dart` | `test/features/people/application/person_service_clear_and_import_test.dart` |
 | `A1-005` | P2 | People form | Free-text relationship coerced to 6-value enum, input lost on reopen | FIXED | `person_form_screen.dart` (dropdown of `RelationshipCategory`) | `test/features/people/presentation/person_form_relationship_test.dart` |
 | `A1-006` | P2 | People import (CSV/device) | One invalid row failed the whole batch | FIXED | `person_service.dart` `importValidRows` (valid rows imported, per-row failures reported) | `person_service_clear_and_import_test.dart` |
 | `A1-007` | P2 | Reminders / Android | No TIMEZONE_CHANGED/TIME_SET/DATE_CHANGED/exact-alarm-regrant receivers | PARTIAL | Dart resume re-plan covers tz/clock change; `BirthdayNotificationReceiver.kt` unchanged (boot/package replace only) | Resume re-plan tested in Dart; no Kotlin tests exist; device not run |
-| `A1-008` | P2 | People data layer | Two Drift persistence stacks over `persons` (`DriftPeopleStore` vs `DriftPeopleRepository`), dead write paths | OPEN | `lib/features/people/data/drift_people_repository.dart`, `lib/core/database/drift_repositories.dart` | Open; see §5.2 |
+| `A1-008` | P2 | People data layer | Historic audit reported two active People persistence stacks | FIXED | `lib/app/providers.dart`, `lib/features/people/data/person_providers.dart`, `lib/features/people/data/drift_people_repository.dart` | Current `peopleRepositoryProvider` wires one `DriftPeopleRepository`; `PersonService` consumes the same `PeopleRepository` interface. See the current source revalidation in `docs/graph/issue-register.json`. |
 | `A1-009` | P2 | DB / dashboard | No UNIQUE on `birthdays.person_id`; lifecycle threw `StateError` on duplicates | FIXED | `app_database.dart` v7: dedupe (keep newest; drafts/events moved; queued jobs of removed rows deleted) then `idx_birthdays_person_id_unique`; lifecycle self-heals | Migration + lifecycle tests (`app_database_migration_test.dart`, `birthday_lifecycle_service_test.dart`) |
 | `A1-010` | P2 | Reminders / people | Planning failures swallowed after DB commit | FIXED | `ReminderSettings.syncError` surfaced, retried on next start/resume | `reminder_replan_test.dart` |
-| `A1-011` | P2 | People delete / privacy | Soft delete keeps PII forever; no purge or Recently-deleted UI; dialog promises undo 'at any time' | OPEN | `core/database/drift_repositories.dart`, `people_screen.dart` | Product decision pending (OD-04) |
+| `A1-011` | P2 | People delete / privacy | Soft delete keeps PII indefinitely; no purge or Recently-deleted UI | OPEN | `lib/features/people/data/drift_people_repository.dart`, `lib/features/people/presentation/people_screen.dart` | Product decision pending (OD-04); delete dialog copy now accurately limits Undo to the immediate Snackbar prompt. |
 | `A2-001` | P1 | STUDIO-AUTOSAVE x STUDIO-AI-QUEUE | Lifecycle autosave overwrote/discarded a queued AI result | FIXED | `lib/features/message_studio/presentation/message_studio_screen.dart`, `drafts_repository.dart`, `message_draft.dart` | `test/features/message_studio/presentation/message_studio_a2_test.dart` |
 | `A2-002` | P2 | STUDIO-AI-RECOVERY | Handler returned plain success for dropped results | FIXED | `job_worker.dart`/`job.dart` `JobSkipped` ('dropped:<reason>') | `job_worker_test.dart`, `ai_job_handler_test.dart` |
 | `A2-003` | P2 | STUDIO-AUTOSAVE | Lifecycle persisted an empty-body draft | FIXED | `message_studio_screen.dart` | `message_studio_a2_test.dart` |
@@ -420,7 +420,7 @@ Status semantics: **FIXED** — changed in the working tree (uncommitted, not de
 | `A4-007` | P2 | Public hosting copy vs app | Android unattended SMS, iOS companion, WorkManager, React Native claims contradict shipped Flutter app | OPEN | `backend/hosting/**/index.html`, `src/app.ts` | DECISION AWAITING APPROVAL (product/legal) (OD-01) |
 | `A4-008` | P2 | CI Play-manifest guard | Grep of hard-coded intermediates, fail-open | FIXED | `.github/workflows/ci.yml` inspects built APK with aapt2, fails closed (SEND_SMS/call-log forbidden) | Not run in CI |
 
-46 P1/P2 issues: FIXED 35, OPEN 9, PARTIAL 2. The outstanding ones and their blockers are scheduled in §7.
+46 P1/P2 issues: FIXED 36, OPEN 8, PARTIAL 2. Across all priorities the machine register now records 45 FIXED, 73 OPEN, 7 PARTIAL and 8 UNCONFIRMED. Branch-only changes remain pending CI.
 
 ### 4.2 P3 and P4 issues
 | ID | P | Feature | Problem | Status | Evidence path |
@@ -432,7 +432,7 @@ Status semantics: **FIXED** — changed in the working tree (uncommitted, not de
 | `A1-016` | P3 | DB schema | Raw-SQL indexes, missing indexes, no SchemaVerifier, `FLUTTER_TEST` branch in `open()` | OPEN | `app_database.dart` |
 | `A1-017` | P3 | Android SMS gate | `AUTOMATIC_SMS_ENABLED=false` duplicated in two Kotlin files; receiver registered in all flavors | OPEN | `MainActivity.kt:37`, `BirthdaySmsReceiver.kt:53` |
 | `A1-018` | P3 | Copy | Onboarding/dashboard/delete copy over-promises | OPEN | `onboarding_screen.dart`, `dashboard_screen.dart`, `people_screen.dart` |
-| `A1-019` | P3 | Error handling | Silent catches (undo, SMS reconcile); `setCompletedOnboarding` unhandled | OPEN | as listed |
+| `A1-019` | P3 | Error handling | Historic audit reported silent Undo/SMS reconciliation failures | FIXED | `lib/features/people/presentation/people_screen.dart`, `lib/features/people/presentation/person_form_screen.dart` | Undo failures are logged and surfaced; SMS reconciliation failures are logged. See `people_screen_delete_test.dart`. |
 | `A1-020` | P3 | People form | Language dropdown has 5 items; import accepts any code | OPEN | `person_form_screen.dart` |
 | `A1-021` | P3 | Reminders / privacy | Reminder JSON in SharedPreferences contains person name unless hideNames | OPEN | `android_notification_scheduler_gateway.dart` |
 | `A1-022` | P3 | People update | Read-modify-write outside transaction; stale form snapshot can overwrite | OPEN | `person_service.dart`, `core/database/drift_repositories.dart` |
@@ -444,9 +444,9 @@ Status semantics: **FIXED** — changed in the working tree (uncommitted, not de
 | `A1-028` | P3 | Lifecycle | Rollover deletes non-confirmed drafts; intended behaviour unspecified | UNCONFIRMED | `birthday_lifecycle_service.dart` |
 | `A1-029` | P3 | DB migration | `from<3` uses experimental `alterTable(TableMigration)` | UNCONFIRMED | `app_database.dart` |
 | `A1-030` | P4 | Validator | `relationshipTooLong` dead; empty language -> `languageTooLong`; year range allows future | OPEN | `person_input_validator.dart` |
-| `A1-031` | P4 | Calendar | 'turns N' with N<=0 before birth year | OPEN | `calendar_screen.dart` |
+| `A1-031` | P4 | Calendar | Historic non-positive age label before recorded birth year | PARTIAL | Current source guards the label; a dedicated regression test was added to the audit branch and awaits CI. |
 | `A1-032` | P4 | Dashboard / People | Dead branches; import-sheet controller not disposed | OPEN | as listed |
-| `A1-033` | P4 | Dashboard | Only 5 upcoming, no 'see all'; 'Tracked' counts unresolved | OPEN | `dashboard_screen.dart` |
+| `A1-033` | P4 | Dashboard | Historic audit reported no route for upcoming birthdays after the first five | FIXED | `lib/features/dashboard/presentation/dashboard_screen.dart` | The conditional See all birthdays action routes to Calendar; `dashboard_visibility_test.dart` asserts it. |
 | `A2-009` | P3 | JOBS-CANCEL | Cancel race; cancel dead in production | OPEN | `jobs_repository.dart` |
 | `A2-010` | P3 | JOBS-DEDUPE | Check-then-insert; payload ignored | OPEN | `DriftJobsRepository.enqueue` |
 | `A2-015` | P3 | STUDIO-AUTO-SMS-APPROVAL | `_reconcileAutoSms` swallows errors and ignores result | OPEN | `message_studio_screen.dart` |
@@ -454,19 +454,19 @@ Status semantics: **FIXED** — changed in the working tree (uncommitted, not de
 | `A2-017` | P3 | CAPS-PRODUCT / manifests | Gating split across three constants not driven by `ENABLE_AUTOMATIC_SMS` | OPEN | `product_capabilities.dart`, Kotlin consts, manifests |
 | `A2-019` | P3 | AI-NANO-AVAILABILITY | Kotlin Nano error codes collapse to `providerError` | OPEN | `gemini_nano_provider.dart` |
 | `A2-020` | P3 | AI-BYOK | `Future.timeout` does not cancel the socket | OPEN | `user_gemini_api_provider.dart` |
-| `A2-021` | P3 | Error messaging | `AppFailure.userMessage` formatting yields trailing colons/spaces | OPEN | `AppFailure` |
+| `A2-021` | P3 | Error messaging | Historic audit reported trailing punctuation for absent error fields | FIXED | `lib/core/errors/app_failure.dart` | `userMessage` filters empty parts; `test/core/errors/app_failure_test.dart` covers it. |
 | `A2-022` | P3 | JOBS (privacy) | `AiJobPayload` retains draft text and instruction | OPEN | `ai_job_handler.dart` |
-| `A2-023` | P3 | STUDIO states | `_loadData` lacks try/catch and mounted checks | OPEN | `message_studio_screen.dart` |
-| `A2-024` | P3 | STUDIO-AUTOSAVE | Failed save traps user (no Discard); `dispose()` does not flush | OPEN | `message_studio_screen.dart` |
+| `A2-023` | P3 | STUDIO states | Historic audit reported an unbounded loading spinner on repository failure | FIXED | `lib/features/message_studio/presentation/message_studio_screen.dart` | Errors are logged and mapped to a retryable state; `message_studio_a2_test.dart` verifies the failure path and live region. |
+| `A2-024` | P3 | STUDIO-AUTOSAVE | Historic failed-save path did not offer Discard edits | FIXED | `lib/features/message_studio/presentation/message_studio_screen.dart` | `message_studio_a2_test.dart` verifies Save now and the confirmed Discard edits flow. Synchronous flush from widget dispose remains separate technical debt. |
 | `A2-025` | P3 | STUDIO-AI-RECOVERY | Latest job of any age replayed on load | OPEN | `message_studio_screen.dart` |
 | `A2-026` | P3 | SEND-TRUTH (GAP-11) | Handoff event stores `draftId` only; not tied to body/revision | OPEN | delivery events |
 | `A2-027` | P3 | Delivery/Jobs enums | Fail-open `fromString` parsing | OPEN | enums |
 | `A2-028` | P3 | STUDIO maintainability | Oversized `State` class (now 2,059 lines) | OPEN | `message_studio_screen.dart` |
 | `A2-029` | P3 | STUDIO a11y | One `Semantics` node; no liveRegion | OPEN | `message_studio_screen.dart` |
-| `A2-030` | P4 | STUDIO UI | Duplicate primary/alternate channel actions | OPEN | `message_studio_screen.dart` |
+| `A2-030` | P4 | STUDIO UI | Historic preferred-channel CTA was repeated in the alternate action row | FIXED | `lib/features/message_studio/presentation/message_studio_screen.dart` | `message_studio_a2_test.dart` covers preferred SMS, Share Sheet and clipboard labels. |
 | `A2-031` | P4 | Dead / mocked code | `DefaultGeminiNanoPlatform`, `NanoGenerationHandle` unused | OPEN | `gemini_nano_platform.dart` |
 | `A2-032` | P4 | Comments/docs | `ai_router.dart` numbering stale; `gemini_nano_platform.dart` header | PARTIAL | `ai_router.dart` numbering corrected; Nano platform header not re-checked |
-| `A2-033` | P4 | AI-PROMPT | Untrusted-data delimiters not escaped | OPEN | `ai_prompt_builder.dart` |
+| `A2-033` | P4 | AI-PROMPT | Historic user-supplied delimiter injection | FIXED | `lib/features/ai/domain/ai_prompt_builder.dart` | Angle brackets are escaped; `test/ai/ai_prompt_builder_test.dart` exercises hostile closing delimiters. |
 | `A2-034` | P4 | STUDIO i18n | Studio copy and 6-language list hard-coded English | OPEN | `message_studio_screen.dart` |
 | `A2-035` | P3 | AI-BYOK-KEYTEST vs BR-013 | Settings key test calls BYOK endpoint without entitlement | UNCONFIRMED | `settings_screen.dart:~476` |
 | `A2-036` | P4 | Delivery | No length handling for very long messages in URIs | UNCONFIRMED | delivery services |
@@ -477,12 +477,12 @@ Status semantics: **FIXED** — changed in the working tree (uncommitted, not de
 | `A3-018` | P3 | CLOUD privacy | Plaintext PII with only an 11 sp note, no consent dialog | OPEN | `cloud_backup_card.dart` |
 | `A3-019` | P3 | SYNC error handling | `_commitBatch` returns 0 on any non-200 without logging status | OPEN | `cloud_sync_service.dart` |
 | `A3-020` | P3 | OBS-LOGGER / secure storage | Logger redacts params only; secure-storage key names logged | PARTIAL | `flutter_secure_storage_driver.dart` no longer logs key names; message-string redaction unchanged |
-| `A3-021` | P3 | SETTINGS-GEMINI-KEY | Key field lacks `enableSuggestions:false`, `autocorrect:false`, IME-learning off | OPEN | `settings_screen.dart` (0 occurrences of `enableSuggestions`) |
+| `A3-021` | P3 | SETTINGS-GEMINI-KEY | Historic keyboard-learning protections missing from Gemini key field | FIXED | `lib/features/settings/presentation/settings_screen.dart` | `enableSuggestions`, `autocorrect` and `enableIMEPersonalizedLearning` are disabled; `settings_gemini_onboarding_test.dart` asserts all three. |
 | `A3-022` | P3 | SETTINGS cloud card | Label 'Backing up...' during restore | OPEN | `cloud_backup_card.dart:113` |
 | `A3-023` | P3 | SETTINGS cloud-job watch | `_initCloudJobWatch()` can leak subscriptions | OPEN | `settings_screen.dart` |
 | `A3-024` | P3 | BILL / account switching | Account switch reloads cache only, no restore | OPEN | `subscription_service.dart` |
 | `A3-025` | P3 | BILL pending flag | `_hasPendingVerification` set after state free; not in state | OPEN | `subscription_service.dart` |
-| `A3-026` | P3 | ROUTER / shell | Redirect guards onboarding only; completed users can open `/onboarding` | OPEN | `router.dart` |
+| `A3-026` | P3 | ROUTER / shell | Historic onboarding redirect allowed completed users to open onboarding directly | FIXED | `lib/app/router.dart` | Completed users are redirected to Dashboard unless `replay=true`; `test/app/router_not_found_test.dart` covers replay behavior. |
 | `A3-027` | P3 | L10N | Localisation almost absent (4 keys) | OPEN | `lib/l10n/app_en.arb` |
 | `A3-028` | P3 | Tooling | `analysis_options.yaml` stock `flutter_lints` | OPEN | `analysis_options.yaml` |
 | `A3-029` | P3 | Dead code / deps | `secret_store.dart` unused, other dead items | OPEN | `lib/core/security/secret_store.dart` |
@@ -522,7 +522,7 @@ The old knowledge base carried 21 gaps (the brief mentions GAP-01..16; GAP-17..2
 | `GAP-01` | AiRouter comment contradicts executable entitlement check | RESOLVED | Already fixed in commit `76b2dd92`; only router comment numbering residue remains (A2-032 PARTIAL). |
 | `GAP-02` | PROJECT.md "PLANNED" status and AES-GCM backup claim vs plaintext owner-scoped snapshots | RESOLVED by consolidation | Backups are plaintext owner-scoped Firestore snapshots; AES-GCM was deferred. Plaintext backup stays a standing limitation (§5.1). |
 | `GAP-03` | Oversized screens (Settings, Studio, People) | OPEN | Settings 2,083 lines, Message Studio 2,059, People 1,315 (all grew); no decomposition done. |
-| `GAP-04` | Two Person models/repositories | PARTIAL | One `Person` class (A1-008 evidence); the real duplication is two Drift people repositories (A1-008 OPEN). |
+| `GAP-04` | Person model / repository duplication | REFUTED / FIXED | One `Person` model and one active PeopleRepository adapter are present; A1-008 is closed in the issue register. |
 | `GAP-05` | Auto-prepare exposed in form but not end-to-end | OPEN / UNREACHABLE | `autoPrepare` defaults false; no production scheduler path (A2/A3 audits). |
 | `GAP-06` | Backend/Hosting not deployed | OPEN | READMEs gate deployment; no release configuration (§8). |
 | `GAP-07` | Native/device behaviour unverified | OPEN | No device run (§1.3); no Kotlin tests. |
@@ -539,7 +539,7 @@ The old knowledge base carried 21 gaps (the brief mentions GAP-01..16; GAP-17..2
 | `GAP-18` | Auto-prep/direct SMS not end-to-end | OPEN (gated) | Feature gates default false; Play flavor lacks `SEND_SMS`. |
 | `GAP-19` | iOS claim without target | OPEN | No `ios/` directory. |
 | `GAP-20` | No external deployment/CI evidence | OPEN | §8. |
-| `GAP-21` | Knowledge snapshot drift (five tabs, schema v5) | FIXED | Four tabs, schema v7. |
+| `GAP-21` | Knowledge snapshot drift (five tabs, schema v5) | FIXED | Four tabs, current schema v10. |
 
 | ID | Issue | Current status | Basis |
 |---|---|---|---|
@@ -549,7 +549,7 @@ The old knowledge base carried 21 gaps (the brief mentions GAP-01..16; GAP-17..2
 | `ISSUE-004` | Auto-prepare and direct SMS disabled and incomplete | PARTIAL (gated) | Capabilities default false |
 | `ISSUE-005` | Release configuration and deployment evidence absent | OPEN | §8 |
 | `ISSUE-006` | No iOS target despite iPhone companion copy | OPEN | No `ios/` |
-| `ISSUE-007` | Knowledge snapshot refresh (five tabs, schema v5) | FIXED | Schema v7, four tabs |
+| `ISSUE-007` | Knowledge snapshot refresh (five tabs, schema v5) | FIXED | Schema v10, four tabs |
 
 
 ### 4.4 Re-verified legacy audit findings (D3 and D4)
@@ -583,7 +583,7 @@ Limitations are properties of the current implementation that are accepted or un
 |---|---|---|---|
 | LIM-01 | Only `Persons` carries `version` and `deletedAt`; Birthdays, MessageDrafts, DeliveryEvents, Jobs and Settings do not, so descriptions of a full sync envelope on every entity are wrong. | [app_database.dart](lib/core/database/app_database.dart) | D1-I-0301 |
 | LIM-02 | No per-cycle birthday history: the occurrence identity is `birthday-{personId}` and rollover overwrites the cycle (RSK-005). `birthdays.person_id` is now UNIQUE (v7) but there is no foreign key and no `(person_id, cycle_year)` key. | [birthday_lifecycle_service.dart](lib/features/birthdays/application/birthday_lifecycle_service.dart) | D1-I-0406, D2-025-14, D3-I-066 |
-| LIM-03 | Two Drift people persistence adapters (`DriftPeopleStore`, `DriftPeopleRepository`) write the same table with different deleted-row semantics (A1-008, OPEN). The "two Person model types" part is refuted. | [drift_repositories.dart](lib/core/database/drift_repositories.dart) | D1-I-0302, D2-025-06, D2-011-11, D4-023-02 |
+| LIM-03 | Resolved stale audit finding: current app composition uses one PeopleRepository adapter, shared by PersonService and People consumers. The two-Person-model claim is also refuted. | [providers.dart](lib/app/providers.dart), [person_providers.dart](lib/features/people/data/person_providers.dart) | A1-008 revalidated 2027-01-02 |
 | LIM-04 | Backup is plaintext owner-scoped Firestore snapshots (no AES-GCM envelope); client retention keeps two generations; no integrity hashes, deep restore validation or all-delete reconciliation; the CSV profile export is not a full-fidelity backup (omits ID, timestamps, sync version, tombstone, `autoSendPolicy`). Restore does not carry the draft `revision`. Cloud deletion of birthdays is not propagated. | [cloud_sync_service.dart](lib/features/sync/data/cloud_sync_service.dart) | D1-I-0408, D2-025-09, D4-021-03, D2-011-10 |
 | LIM-05 | Privacy lifecycle is incomplete: no whole-device export or wipe, no in-app account/backup deletion action (A3-003), Person soft-delete is not a general purge, soft-deleted PII retention is undecided (A1-011). | `requestAccountDeletion` callable; no local wipe in `lib/` | D1-I-0409 |
 | LIM-06 | Phone numbers are not normalised to E.164; the validator checks shape only and duplicate matching strips non-digits without country awareness. | [person_input_validator.dart](lib/features/people/domain/person_input_validator.dart) | D2-025-11 |
@@ -607,10 +607,11 @@ Debt is work that makes later changes costly but does not currently produce a wr
 | TD-02 | Two design-token systems in `lib/shared/design_system` (A3-012, GAP-14) and 22 hard-coded `Colors.*` literals in `lib/features`. | §4.1 |
 | TD-03 | Localisation: only 4 keys in `app_en.arb`; copy hard-coded in widgets (deferred until a second locale). | [app_en.arb](lib/l10n/app_en.arb) |
 | TD-04 | Accessibility semantics sparse: `Semantics(` appears in 5 files; no tap-target guideline tests. | source scan |
-| TD-05 | Two Drift people repositories (A1-008). | LIM-03 |
+| TD-05 | Former duplicate People repository warning is resolved: one active PeopleRepository adapter is wired through `peopleRepositoryProvider`. | `lib/app/providers.dart`, `lib/features/people/data/person_providers.dart` |
 | TD-06 | Dead code: `SecretStore` (no importers); 8 stale failure screenshots tracked in `test/app/failures/`. | `git ls-files` |
 | TD-07 | Haptic feedback is called inline (72 `HapticFeedback` call sites) rather than through one helper. | source scan |
 | TD-08 | Static generated code (`*.g.dart`, Drift schema) must be regenerated when the schema changes; no CI check that generated files are up to date was found. | CI file |
+| TD-09 | Message Studio does not synchronously flush a pending autosave from widget `dispose()`; app pause/inactive and route-leave guards are the supported flush points. | `lib/features/message_studio/presentation/message_studio_screen.dart` |
 
 
 ### 5.3 Native and platform limitations
@@ -748,8 +749,8 @@ Backlog priorities follow audit severity (P0 release-blocking … P4 cosmetic). 
 | WI-08 | P2 | In-app delete-cloud-backup/account action and live support/privacy links | decision → code | A3-003 (OD-02) | WI-01 (deployed URLs) |
 | WI-09 | P2 | Attach App Check to Firestore REST and Identity Toolkit calls (console enforcement + client change) | decision → code | A3-004 (OD-03) | WI-01 |
 | WI-10 | P2 | Native receivers for `TIMEZONE_CHANGED`, `TIME_SET`, `DATE_CHANGED`, exact-alarm re-grant; Kotlin tests | code | A1-007 | WI-04 |
-| WI-11 | P2 | Unify the two Drift people repositories; add foreign keys / per-cycle key if history is chosen | code | A1-008, LIM-02 | before WI-12 |
-| WI-12 | P2 | Soft-deleted PII retention and purge; Recently-deleted UI; fix the "undo at any time" copy | decision → code | A1-011 (OD-04) | WI-11 |
+| WI-11 | P2 | Historical duplicate People adapter consolidation task | CLOSED as already satisfied in current source: one PeopleRepository adapter is wired. SQL foreign-key policy remains separately governed by DEC-032; schema v9+ has person/cycle uniqueness. | A1-008, LIM-03 | before WI-12 |
+| WI-12 | P2 | Decide soft-deleted PII retention/purge and whether to add a persistent Recently Deleted surface | decision → code | A1-011 (OD-04) | after retention policy approval |
 | WI-13 | P2 | Make variation generation a durable job type | code | A2-012 | — |
 | WI-14 | P2 | Unify the two design-token systems | code | A3-012 (OD-09) | re-baseline goldens |
 | WI-15 | P2 | Guard the control-plane release saga (do not reuse `purgeAccountTrees` that deletes `users/{uid}`) before any client caller exists | code | A4-003 (latent) | OD-08 |
@@ -817,7 +818,7 @@ Gate structure (legacy proposal, adopted as the checklist skeleton; Gate A and G
 
 **Release acceptance criteria (legacy, still the target):** the manual loop works local-first including after restart; zero AI calls when entitlement is locked or unknown; no handoff writes a confirmed/delivered state without user confirmation; DEC-036–046 are dispositioned; traceability is complete; RSK-001–010 are mitigated, accepted or excluded; the platform/device matrix is evidenced; exact-commit CI and signed artefacts exist; store/Firebase configuration is evidenced; deployment claims require named-environment evidence (REQ-016).
 **Architecture acceptance (six criteria):** P0 features name canonical owners; no duplicated date/entitlement/delivery authority; a killed process recovers queued work; negative paths are covered. **Security/privacy gate (eight unchecked items):** data-flow inventory matches policy; threat tests named; cross-account, entitlement, prompt, replay and deletion tests pass; scans clean.
-**People/Birthday gates (eight):** P0 tests pass; migration fixtures pass; no invalid, orphan or duplicate occurrence outside an approved exception; one resolver and one write boundary exist … The v7 schema satisfies part of this (unique occurrence per person); the single write boundary does not yet exist (A1-008).
+**People/Birthday gates (eight):** P0 tests pass; migration fixtures pass; no invalid, orphan or duplicate occurrence outside an approved exception; one resolver and one repository adapter are wired. Schema v10 enforces `(person_id, cycle_year)` uniqueness. Remaining gates concern device/runtime evidence, data-retention decisions and older migration rehearsals.
 **Purchase gate:** Pro unlocks only after a server-verified purchase; the purchase is acknowledged only after verified success (otherwise it is left for Play to re-emit); entitlement is restored on app start and survives restart; restore reports success only when a verified event completes (timeout returns false and never claims "Verified Pro subscription restored"). Status: implemented in client and backend per source; unproven against a deployed backend.
 **Definition of done:** requirement → UX → Flutter → native → error states → accessibility → tests → security review → performance review → documentation. **Phase-2.2 exit criteria** (CI revalidated, AI policy reconciled, gap register published) were met as PARTIAL pending external runtime verification. **M-FINAL targets:** 100 % flutter test pass (met), 0 analyzer issues (met), 100 % backend Vitest (met locally), Tier 1–4 E2E suite (exists, fake-backed), 0 RenderFlex overflows at 360 dp/1.5× font scale (tolerant check, §6.3), 0 pseudo-auth remnants, 0 canned AI strings (not re-verified).
 
@@ -862,7 +863,7 @@ Blueprint revision history 0.1.0–0.1.9 added structure, discovery, scope, requ
 Ten findings from the legacy People/Birthday analysis (phase 2.3) and what the code shows now:
 | Finding | Statement (2.3) | Current |
 |---|---|---|
-| F1 | Two People persistence adapters write the same table with different deleted-row semantics | Still true (A1-008 OPEN) — §5.1 LIM-03 |
+| F1 | Historic audit reported two People persistence adapters writing the same table | Resolved as stale: one active PeopleRepository adapter is wired; see A1-008 revalidation. |
 | F2 | Person and Birthday do not commit as one aggregate | **Superseded**: Person+Birthday writes are atomic in `PersonService` (verified strength, RSK-011 PARTIAL); input paths hardened by A1-004..006 |
 | F3 | Import validation inconsistent (CSV bypasses form validator; contacts can yield Person without birthday) | **Superseded** for import: `importValidRows` imports valid rows and reports per-row failures (A1-006); person-without-birthday remains allowed (LIM-08) |
 | F4 | CSV export is not a full-fidelity backup | Still true — LIM-04 |
@@ -930,7 +931,7 @@ Report requirements: schema version, app commit, counts and rates, unknowns, no 
 Three legacy risk registers used overlapping `RSK-` numbers with different meanings. They are listed separately and tagged by source: **Gov** (governance register), **Reg2** (2.0 risk register) and **Req** (requirements register). Current status uses the audit evidence.
 | Risk (register / legacy ID) | Description (rating where recorded) | Current status | Basis |
 |---|---|---|---|
-| Gov RSK-002 | Data integrity across parallel repositories, tombstones and undo (Med/High) | PARTIAL | A1-008 OPEN; A1-009 FIXED; v7 unique index |
+| Gov RSK-002 | Data integrity across repositories, tombstones and undo (Med/High) | PARTIAL | A1-008 FIXED (one active People adapter); A1-009 FIXED; schema v10 composite birthday-cycle uniqueness. Other retention/tombstone semantics remain open. |
 | Gov RSK-003 | Birthday cycle/reminder mismatch after timezone or restore changes (Med/High) | PARTIAL | A1-001, A1-002 FIXED; A1-027, A1-007 open |
 | Gov RSK-004 | Handoff/history states inconsistent or misleading (Med/High) | PARTIAL | A2-011 FIXED; no handed-off state (A2-026 OPEN) |
 | Gov RSK-006 | Backend control plane assumed deployed or integrated (High/High) | OPEN | ISSUE-002, ISSUE-005 |
@@ -938,7 +939,7 @@ Three legacy risk registers used overlapping `RSK-` numbers with different meani
 | Gov RSK-008 | Device-dependent Nano and exact alarms fail on supported devices (Med/Med) | OPEN | No device evidence |
 | Gov RSK-009 | Subscription conversion assumptions lack user evidence (Unknown/High) | OPEN | No market evidence |
 | Gov RSK-010 | Scope expands into unrelated social/messaging features (Med/Med) | OPEN | Process risk |
-| Gov RSK-011 | Person and Birthday writes can partially commit across create/edit/delete/undo (High/High) | PARTIAL | Atomic `PersonService` paths; A1-008 dual repositories |
+| Gov RSK-011 | Person and Birthday writes can partially commit across create/edit/delete/undo (High/High) | PARTIAL | Normal Person writes use one PeopleRepository adapter and Person+Birthday aggregate transactions; cloud restore remains a separate orchestrator and needs full runtime verification. |
 | Gov RSK-012 | Import paths and timezone calculations can persist inconsistent Birthday inputs (Med/High) | PARTIAL | A1-006, A1-001 FIXED |
 | Reg2 RSK-001 | Unbounded cloud backup generations and partial generations (no TTL/prune) | PARTIAL | Client retention FIXED (A3-002/A4-006); server orphan GC OPEN |
 | Reg2 RSK-004 | Import and edit paths bypass the Person/Birthday invariant | PARTIAL | A1-006 FIXED; LIM-08 |
@@ -964,7 +965,7 @@ Each decision blocks or shapes one or more work items in §7. No owner or date i
 | OD-01 | Public Hosting copy: what may the product claim? | Hosting claims Android unattended SMS, an iOS companion, WorkManager and React Native; the shipped app is Flutter, Android-only, with automation gated off (A4-007, GAP-15, GAP-19) | WI-05, WI-07 |
 | OD-02 | In-app deletion of cloud backup/account and support/privacy URLs | Settings tiles have no `onTap`; deployed URLs do not exist yet (A3-003) | WI-08 |
 | OD-03 | App Check on Firestore REST and Identity Toolkit | Needs console enforcement and a client change (A3-004) | WI-09 |
-| OD-04 | Retention/purge of soft-deleted PII | Soft delete keeps PII forever; dialog promises undo "at any time" (A1-011) | WI-12 |
+| OD-04 | Retention/purge of soft-deleted PII | Soft delete retains PII indefinitely until a retention/purge policy is approved; immediate Snackbar Undo is described accurately in the confirmation dialog. | WI-12 |
 | OD-05 | Implement or remove auto-prepare/automatic SMS | Gated off, UNREACHABLE; needs consent, exact-occurrence approval, platform-policy and release approval (GAP-05, GAP-18) | WI-18 |
 | OD-06 | Rollover behaviour for non-confirmed drafts; per-cycle history | Lifecycle deletes non-confirmed drafts at rollover; intent unspecified (A1-028, DEC-022, DEC-026) | LIM-02 |
 | OD-07 | Recovery for a non-empty but INVALID recipient timezone | Do not silently rewrite it; decision open (legacy D4 finding) | LIM-07 |
