@@ -4,7 +4,7 @@
 
 **Scope.** Structure, boundaries, contracts and decisions. Product behaviour belongs in PRODUCT.md, security controls in SECURITY.md, the issue register and remediation status in IMPLEMENTATION.md, and runbooks in OPERATIONS.md. This document points to those instead of repeating them.
 
-**Status & evidence (2026-11-28).** The working tree includes the responsive UI and delivery handoff updates described here. `flutter analyze` is clean; `flutter test --exclude-tags golden` passes 743 tests; shell goldens pass against the redesigned navigation. The Play debug APK built and launched on Android 15; full device journeys, release APK/AAB, `npm audit`, CSP browser testing, and backend/public-site deployment are not evidenced (see [§11](#11-infrastructure-and-deployment-architecture)).
+**Current source snapshot (2027-01-02).** The audit baseline is `main` at `084585ac73269d936f64b26a966f107eecd692ab` (2026-12-30). Its latest CI run passed: 747 Flutter tests; 101 Cloud Functions tests plus 27 emulator tests; Hosting checks/build; Play and personal release APK builds; the Play manifest permission guard; and the production dependency audit. This does not prove real-device user journeys or production Firebase/Hosting deployment. The audit branch's changes are separate and must pass its own CI before merge. See [IMPLEMENTATION.md](IMPLEMENTATION.md) for the evidence boundary.
 
 **Conventions.**
 - Tags: `[IMPLEMENTED]`, `[PARTIAL]`, `[NOT IMPLEMENTED]`, `[APPROVED]`, `[PROPOSED]`, `[OPEN]`, `[DEPRECATED]`.
@@ -189,7 +189,7 @@ Golden tests are a deliberate local-only gate (`dart_test.yaml` tag `golden`).
 | `backend/functions` | Callables, schedulers, domain, persistence, transport schemas | Server only; no shared code with the client |
 | `backend/hosting` | Public site source and release tooling | Calls only the two deletion callables |
 | `backend/firestore.rules`, `firebase.json`, `ttl-policies.json`, `firestore.indexes.json` | Rules, hosting headers, TTL policy, index overrides | Server-side policy |
-| `test/`, `integration_test/` | 85 Dart test files; one device journey test | |
+| `test/`, `integration_test/` | 98 Dart test files under `test/`, plus one device journey test under `integration_test/` | |
 | `assets/fonts/` | Bundled fonts and OFL licences | |
 | `firebase/` | `google-services*.json` and `reference/*.kt` | The `.kt` files use package `com.yashsomani.birthdayautopilot.*` and are **not referenced by any Gradle source set**: reference material only. No Google-services Gradle plugin is applied; Firebase is initialised from `FirebaseConfig` in Dart |
 | `.github/workflows/ci.yml` | CI | |
@@ -334,7 +334,28 @@ Notable behaviours:
 | `/dashboard`, `/people`, `/calendar`, `/history` | `StatefulShellRoute.indexedStack`, 4 branches | Bottom `NavigationBar`: Today, People, Calendar, Activity |
 | `/settings` | root | Not a tab; pushed from the dashboard, studio and the shared settings action button |
 | `/message-studio/:birthdayId`, `/message-studio/person/:personId` | root | The person variant is the notification-tap target |
-| `/people/add`, `/people/edit/:id` | root | |
+| `/people/add`, `/people/edit/:id` | root | One `PersonFormScreen` supports both create and edit modes |
+
+**Screen and interaction inventory (current route graph).** The route graph has six primary views (Onboarding, Dashboard/Today, People, Calendar, Activity/History, Settings) plus two reusable task screens (Person Form and Message Studio). Detail and modal flows are composed inside their owning feature rather than duplicated as separate pages.
+
+| Screen / surface | Access path | Owns / key interactions | Reuse and boundary |
+|---|---|---|---|
+| Onboarding | First launch; Settings → Replay app onboarding | Three-step introduction, progress semantics, Skip/Next/Get Started, add-person and import shortcuts | One `OnboardingScreen`; replay is explicitly routed with `?replay=true` |
+| Dashboard / Today | First app tab | Action-needed, today and upcoming birthdays; pull-to-refresh; person actions; See all birthdays → Calendar | One `DashboardScreen`; it reads People and Birthday domains and does not own lifecycle state |
+| People | Second app tab | Search, filters, add/edit, CSV and Android-contact import with review, CSV export/share, delete and Undo | One list screen; one `PersonFormScreen` for add/edit; import uses sheets, not a duplicate page |
+| Calendar | Third app tab | Previous/next month, jump to today, date selection, day detail sheet, person-to-Studio navigation, refresh | One `CalendarScreen`; day details remain a modal subflow |
+| Activity / History | Fourth app tab | Delivery/handoff history, explicit sent confirmation and recovery actions | One `HistoryScreen`; read model over draft and delivery evidence |
+| Settings | Root route opened from shared settings actions | Account/sign-in, subscription, Gemini key setup/test/remove, Nano availability, reminder preferences/permission/test, cloud backup/restore, help and onboarding replay | One `SettingsScreen`; `AuthBottomSheet`, Gemini guide, quiet-hours editor, `CloudBackupCard` and gated `AutomaticSmsCard` are embedded flows |
+| Person Form | `/people/add`, `/people/edit/:id` | Profile, birthday/leap-day policy, relationship, language, channel, timezone, facts/notes; validation, dirty-state guard and save | Same `PersonFormScreen` class in create/edit modes; no duplicated form screen |
+| Message Studio | `/message-studio/:birthdayId`, `/message-studio/person/:personId`; notification deep link | Draft editor/autosave, tone/length, entitlement-gated AI, rewrite/translate/variations, channel handoff, copy/share and explicit sent confirmation | Same `MessageStudioScreen` class for birthday/person entry; manual path remains complete if AI fails or is locked |
+| CSV import | People → Import CSV | Parse, preview, row validation, selection and confirm | `CsvImportSheet`, owned by People; not a separate navigation destination |
+| Calendar day detail | Calendar → select a day | Birthday list and open a person's Studio | Modal detail within Calendar; no duplicate calendar screen |
+| Google sign-in | Settings → Account | Sign-in status, retry and cancellation | `AuthBottomSheet`; not a separate authentication tab |
+| Local JSON export | No registered route or Settings entry | `DataExportPage` can prepare a selected-category unencrypted JSON file | Source and tests exist, but it is not a user-accessible product flow. Full-data export remains approval-gated in PRODUCT.md; do not expose it as shipped functionality |
+
+**Navigation and feature placement rules.** Today, People, Calendar and Activity are the only primary destinations. Settings is a secondary root route. Add/Edit and Message Studio are task routes, not tabs. Import, day details, sign-in and setup guides are contextual subflows owned by their parent feature. Shared navigation, responsive shell and design components belong in `app/` and `shared/design_system/`; feature policy and persistence stay in the owning feature/domain/repository.
+
+**Interaction verification coverage.** Automated tests cover route collisions/unknown routes, shell behavior and goldens; People CRUD/import/search/undo; Calendar month/day/semantics; Dashboard action visibility and see-all; Studio autosave/durable jobs/handoff/recovery; Settings reminders/Gemini/billing/cloud UI; and onboarding completion. The test inventory is evidence of covered scenarios, not proof of all Android permission, notification, share-intent, Billing or Firebase behavior on a real device.
 
 - `initialLocation` is `/dashboard`; unknown paths render `_NotFoundScreen`. Legacy route aliases were removed.
 - **OnboardingGate** (A3-010): onboarding completion is a boolean in secure storage (`ai_birthday_onboarding_completed`). The gate **caches only a positive result**. If the read *throws*, the gate treats onboarding as **complete** (a returning user is never dropped back into onboarding by a storage fault); the first-run default when the key is absent is "not complete".
@@ -409,15 +430,15 @@ Consequently the earlier "approved personal SMS midnight dispatch" description i
 
 Execution chain for create / update / import / remove / restore:
 
-`UI → PersonService (validate via PersonInputValidator; resolve occurrence with BirthdayEngine) → DriftPeopleStore.saveAggregate | saveImportBatch | softDeleteAggregate | restoreAggregate (one Drift transaction: person + birthday + draft/job cleanup) → onChanged = resyncReminderSchedule (outside the transaction)`
+`UI → PersonService (validate via PersonInputValidator; resolve occurrence with BirthdayEngine) → PeopleRepository → DriftPeopleRepository.savePersonAndBirthday | saveImportBatch | softDeletePerson | restorePerson (Drift transactions) → onChanged = resyncReminderSchedule (outside the transaction)`
 
-- `saveAggregate` deletes non-`confirmedSent` drafts and jobs when the occurrence changed.
+- `savePersonAndBirthday` preserves birthday progress written by Message Studio when the occurrence is unchanged; if the occurrence changes, non-`confirmedSent` drafts and jobs for that birthday are removed in the same transaction.
 - `saveImportBatch` is one transaction and rejects duplicate or orphan records; `importValidRows` imports the valid rows and returns the invalid ones with reasons (A1-006). The legacy `importBatch` throws if any row is invalid.
 - Soft delete sets `deletedAt` and hides linked rows; restore re-activates the same aggregate (Undo). Soft-deleted PII is retained indefinitely at present (A1-011, `[OPEN]`).
 - `autoPrepare` and `autoSendPolicy` are clamped to off unless `ProductCapabilities` enables them.
 - The person form's relationship is a dropdown (A1-005); clear-flags on edit allow clearing optional fields (A1-004).
 - Person fields (D2-028-03, D4-002-09, DB-001): id, name, birthday month/day/year (nullable), `leapDayResolution`, phone, email, relationship, closeness, preferred language, tone, important facts, notes, preferred delivery channel, timezone, `autoPrepare`, `autoSendPolicy`, timestamps, `version`, `deletedAt`. The target field names `phoneE164`, `displayName`, `deliveryPolicy` do not exist (see [Appendix A](#appendix-a--superseded-rejected-and-unimplemented-target-statements)).
-- **Two Drift people adapters still exist** (A1-008, DEC-020/025, `[OPEN]`): `DriftPeopleRepository` ([drift_repositories.dart](lib/core/database/drift_repositories.dart), used by `peopleRepositoryProvider` for reads, studio and sync) and `DriftPeopleStore` (used by `PersonService` for writes). There is **one `Person` model class** (the GAP-04/GAP-17 "duplicate model" claim is refuted; `people/domain/person.dart` re-exports `models/person.dart`).
+- **One active people persistence adapter exists in the current tree.** `peopleRepositoryProvider` constructs `DriftPeopleRepository` from `lib/features/people/data/drift_people_repository.dart`; `PersonService` depends on the `PeopleRepository` interface and uses that same provider. `lib/core/database/drift_repositories.dart` contains the birthday, draft, job and delivery adapters, not a second people store. A1-008 and the old `DriftPeopleStore` execution-chain description are stale; the duplicate `Person` model claim is also refuted because `people/domain/person.dart` re-exports `models/person.dart`.
 
 ### 6.2 Birthdays: engine and lifecycle
 
@@ -540,15 +561,15 @@ Concurrency guards (D4-026-09, `[PARTIAL]`): duplicate sends are prevented by `c
 
 ## 7. Data architecture
 
-### 7.1 Local database (Drift schema v7)
+### 7.1 Local database (Drift schema v10)
 
-`[IMPLEMENTED]` — [app_database.dart](lib/core/database/app_database.dart); `schemaVersion = 7`. `AppDatabase.open` uses an in-memory database under `FLUTTER_TEST`, otherwise `driftDatabase(name: 'ai_birthday')`. **Six tables** (D3-I-029, D1-I-0493):
+`[IMPLEMENTED]` — [app_database.dart](lib/core/database/app_database.dart); `schemaVersion = 10`. `AppDatabase.open` uses an in-memory database under `FLUTTER_TEST`, otherwise `driftDatabase(name: 'ai_birthday')`. **Six tables** (D3-I-029, D1-I-0493):
 
 | ID | Table | Columns (type, notes) |
 |---|---|---|
-| DB-001 | `persons` | `id`; `name`; `birthday_month`, `birthday_day`, `birthday_year` (all nullable); `leap_day_resolution` (nullable text `feb28`\|`mar1`); `phone_number`; `email`; `relationship`; `relationship_closeness`; `preferred_language`; `preferred_tone`; `important_facts`; `notes`; `preferred_delivery_channel`; `timezone`; `auto_prepare` (default false); `auto_send_policy`; `created_at`; `updated_at`; **`version`**; **`deleted_at`**. Only this table carries `version`/`deleted_at` |
-| DB-002 | `birthdays` | `id` (`birthday-{personId}`), `person_id`, `cycle_year`, **`date` — calendar text `yyyy-MM-dd`** (A1-001), `status`, `draft_id`, `created_at`, `updated_at` |
-| DB-003 | `message_drafts` | `id`, `birthday_id`, `person_id`, `body`, `tone`, `length`, `status`, `provider_type`, `variation_index`, **`revision`** (int, default 0, monotonic), `created_at`, `updated_at` |
+| DB-001 | `persons` | `id`; `name`; `birthday_month`, `birthday_day`, `birthday_year` (all nullable); `leap_day_resolution` (nullable text `feb28`\|`mar1`); `phone_number`; `email`; `relationship`; `relationship_closeness`; `preferred_language`; `preferred_tone`; `important_facts`; `notes`; `preferred_delivery_channel`; `timezone`; `auto_prepare` (default false); `auto_send_policy`; `created_at`; `updated_at`; **`version`**; **`deleted_at`**. `version` is person-scoped; tombstone columns also exist on birthdays and message drafts |
+| DB-002 | `birthdays` | `id` (`birthday-{personId}`), `person_id`, `cycle_year`, **`date` — calendar text `yyyy-MM-dd`** (A1-001), `status`, `draft_id`, `created_at`, `updated_at`, `deleted_at` |
+| DB-003 | `message_drafts` | `id`, `birthday_id`, `person_id`, `body`, `tone`, `length`, `status`, `provider_type`, `variation_index`, **`revision`** (int, default 0, monotonic), `created_at`, `updated_at`, `deleted_at` |
 | DB-004 | `reminder_settings_entries` | key/value rows: `key`, `enabled`, `kinds`, `quiet_hours_start_minutes`, `quiet_hours_end_minutes`. Keys: `default`, optional `defer_quiet_hours`, `hide_names`, `plan_state` (plan stamp in `kinds`) |
 | DB-005 | `delivery_events` | `id`, `birthday_id`, `draft_id` (nullable), `channel`, `outcome` (default `launched`), `handed_off_at` |
 | DB-006 | `jobs` | `id`, `type` (`ai_generate`\|`cloud_sync`), `status`, `subject_id`, `payload`, `attempts`, `max_attempts`, `error_code`, `error_message`, `result_ref`, `created_at`, `started_at`, `finished_at`, `next_retry_at` |
@@ -559,7 +580,7 @@ Enumerations: `BirthdayStatus` (10 values, [§6.2](#62-birthdays-engine-and-life
 
 ### 7.2 Entity-relationship diagram
 
-There are **no SQL foreign keys** (no `references()`); relationships below are enforced by the application and transactions (D3-I-030, GAP-006). The sole physical uniqueness constraint is `UNIQUE INDEX (birthdays.person_id)`.
+There are **no declared SQL foreign-key constraints** (the connection enables `PRAGMA foreign_keys = ON`, but the table declarations have no `references()`); relationships below are enforced by the application and transactions (D3-I-030, GAP-006). The physical birthday uniqueness constraint is `UNIQUE INDEX (birthdays.person_id, birthdays.cycle_year)`.
 
 ```mermaid
 erDiagram
@@ -634,9 +655,12 @@ erDiagram
 | 3 → 4 | Adds `delivery_events` |
 | 4 → 5 | Adds `jobs` |
 | 5 → 6 | `persons.leap_day_resolution`; `delivery_events.draft_id` and `outcome` (idempotent, guarded) |
-| **6 → 7** | `_migrateToV7` (idempotent): add `message_drafts.revision`; `_dedupeBirthdaysPerPerson` — keep the newest row per person (by `updated_at`, `created_at`, `id`), **re-point** drafts and delivery events to the survivor, delete the duplicates' jobs and rows; **re-derive the calendar date** from the person's month/day and `cycle_year` (Feb 29 in a non-leap year → `mar1` or Feb 28 per policy), falling back to the device-local day of the stored instant; then `alterTable` converting the column to text via `strftime` |
+| **6 → 7** | `_migrateToV7` (idempotent): add `message_drafts.revision`; de-duplicate birthday occurrences and re-derive the calendar-date column as `yyyy-MM-dd` |
+| **7 → 8** | Add `delivery_events.draft_revision` and `body_hash` for evidence tied to the exact draft revision/content |
+| **8 → 9** | De-duplicate birthday rows by person and cycle; replace the person-only uniqueness index with `UNIQUE (person_id, cycle_year)` |
+| **9 → 10** | Add `deleted_at` tombstones to `birthdays` and `message_drafts`; enable SQLite foreign-key enforcement at connection open (no declared FK constraints are added) |
 
-`beforeOpen` creates four indexes: `idx_delivery_events_birthday_id`, `idx_birthdays_person_id_unique` (and drops the superseded non-unique `idx_birthdays_person_id`), `idx_message_drafts_birthday_id`, `idx_jobs_status`.
+`beforeOpen` creates four indexes: `idx_delivery_events_birthday_id`, `idx_birthdays_person_cycle_year_unique`, `idx_message_drafts_birthday_id`, and `idx_jobs_status`.
 
 The five-stage staged-migration plan (inventory → additive → compat layer → user repair → enforce constraints → cleanup) is only partly executed: stages 0–2 equivalents exist; stages 3–5 (Needs-birthday repair UI, enforcing NOT NULL/FK, cleanup) are `[NOT IMPLEMENTED]` (D2-030-08..13, [Appendix A](#appendix-a--superseded-rejected-and-unimplemented-target-statements)).
 
