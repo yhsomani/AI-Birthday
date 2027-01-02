@@ -1,6 +1,6 @@
 # AI-Birthday — Implementation status, quality and release readiness
 **Purpose and scope.** This document is the canonical record of what is implemented, what is verified, what is broken or open, what changed in the current transformation, and what stands between the repository and a release. It covers the Flutter app (`lib/`), the Android native layer (`android/`), the Firebase control plane (`backend/functions`), the public Hosting site (`backend/hosting`) and the test and CI assets. Product intent lives in [PRODUCT.md](PRODUCT.md), structure and data model in [ARCHITECTURE.md](ARCHITECTURE.md), security and privacy rules in [SECURITY.md](SECURITY.md), and deployment and runbooks in [OPERATIONS.md](OPERATIONS.md); this document does not repeat them.
-**Status & evidence (2026-11-28).** The current tree is `main` at `c4aace16` plus extensive uncommitted app/documentation changes. `flutter analyze` is clean; the full Flutter suite passes 743 tests excluding goldens; the two shell goldens pass against updated baselines; and the documentation graph validator passes. The Play debug APK built and launched on Android 15. Functions (91), Hosting (12) and Firestore emulator (22) results are from an earlier snapshot and were not rerun here. Full feature/device journeys, release build, and production deployment are unverified.
+**Current evidence (2027-01-02).** The audited baseline is `main` at `084585ac73269d936f64b26a966f107eecd692ab`. GitHub Actions run [52711567878](https://github.com/yhsomani/AI-Birthday/actions/runs/52711567878) completed successfully on 2026-12-30: 747 Flutter tests; 101 Cloud Functions tests and 27 Firestore emulator tests; Hosting check/build; Play and personal release APK builds; Play APK manifest guard; and production dependency audit. These are CI results, not device or production observations. This audit branch adds dashboard copy and calendar regression coverage and still requires its own CI run.
 **Evidence tags used.** `[IMPLEMENTED]` `[PARTIAL]` `[NOT IMPLEMENTED]` `[BROKEN]` `[MOCKED]` `[UNREACHABLE]` `[UNKNOWN]` for features; `FIXED / PARTIAL / OPEN / UNCONFIRMED` for audit issues; `[APPROVED] [PROPOSED] [OPEN] [DEPRECATED]` for decisions and legacy proposals.
 
 **Contents**
@@ -22,30 +22,30 @@
 ### 1.1 Snapshot
 | Item | Value (computed from the repository) |
 |---|---|
-| Branch / HEAD | `main` @ `c4aace16`; uncommitted fixes on top (nothing committed by this transformation) |
+| Branch / HEAD | Audit baseline: `main` @ `084585ac`; current changes: `audit/navigation-and-feature-inventory-2027-01` (CI pending at time of this update) |
 | Working tree | At the final verification run: 94 modified tracked files outside documentation (+3,998 / −1,360 lines, of which about 77 files carry comment-only `legacy SSOT` reference edits), 38 untracked files (3 new `lib/` files, 13 new test files, the six new canonical documents and `docs/graph/`), and 225 deleted legacy documents (recoverable from Git commit `c4aace16`). Exact counts change as the tree changes; recompute with `git status` and `git diff --numstat`. |
 | Tracked files / commits | 578 tracked files at HEAD; 788 commits (2026-05 → 2026-11) |
-| Dart source | 95 tracked `lib/` Dart files (98 in the working tree incl. 3 new files); 5 tracked Kotlin files (3 under `android/`: [BirthdayNotificationReceiver.kt](android/app/src/main/kotlin/com/yashsomani/ai_birthday/BirthdayNotificationReceiver.kt), [BirthdaySmsReceiver.kt](android/app/src/main/kotlin/com/yashsomani/ai_birthday/BirthdaySmsReceiver.kt), [MainActivity.kt](android/app/src/main/kotlin/com/yashsomani/ai_birthday/MainActivity.kt)) |
-| Local DB schema | Drift `schemaVersion` 7 ([app_database.dart](lib/core/database/app_database.dart)) |
+| Dart source | 119 Dart files under `lib/`; 98 `*_test.dart` files under `test/`; native Kotlin entry points: `BirthdayNotificationReceiver.kt`, `BirthdaySmsReceiver.kt`, and `MainActivity.kt` |
+| Local DB schema | Drift `schemaVersion` 10 ([app_database.dart](lib/core/database/app_database.dart)) |
 | App version / SDK | `pubspec.yaml` version `1.0.0+1`, Dart SDK `>=3.12.0`; CI pins Flutter 3.47.6 |
 | Platforms | Android only (no `ios/` directory); flavors `play` (no `SEND_SMS`) and `personal` (has `SEND_SMS`) |
 | Feature registry | 191 nodes: the 82 original features plus 109 nodes added from the audits ([docs/graph/feature-registry.json](docs/graph/feature-registry.json)); statuses in §2 |
 
-Documentation figures that disagree with these numbers (460/464/517 tests, schema v5/v6, 50-node registry, two-adapter claims) are historical; see §1.6 and §9.
+Older counts (including 743 Flutter tests, schema v7, and the two-people-adapter warning) are historical. Current schema and repository ownership are described in [ARCHITECTURE.md](ARCHITECTURE.md); the 2026-12-30 CI run is the latest verified baseline.
 
 ### 1.2 Baseline versus after-fix verification
 Commands were run from the repository root (Flutter) or the package directory (backend). "Baseline" is the working tree at HEAD before the fixes; "After" is the current working tree.
 | Check | Baseline (HEAD) | After fixes | Notes |
 |---|---|---|---|
 | `flutter analyze` | 30 infos, exit 1 (the CI step would fail) | No issues | 35 `prefer_initializing_formals` hints (the 30 baseline infos plus 5 introduced by new code) fixed with `dart fix`; 1 unnecessary import removed |
-| `flutter test --exclude-tags golden` | 517 passed | **743 passed / 0 failed** | Full suite rerun after fixing responsive scroll and stale handoff expectations. |
+| `flutter test --exclude-tags golden` | 517 passed (historical baseline) | **747 passed / 0 failed in CI on main `084585ac`** | GitHub Actions run 52711567878; audit-branch changes are pending their own CI. |
 | Targeted delivery and responsive UI tests | — | **Passed** | Platform URI builder, targeted native-share payload, Studio handoff, responsive mobile/design-system, dashboard/history/person form, and shell tests |
 | Golden: [shell_goldens_test.dart](test/app/shell_goldens_test.dart) | Existing light/dark baselines | **2 passed after regeneration** | Navigation appearance changed intentionally; CI runs goldens as a separate step |
 | Android/Kotlin compile | — | Play debug APK built successfully | Installed/launched on Android 15; release build and full feature journeys are not verified |
 | Documentation graph | — | `build_graph.py --check` and `validate_docs.py` pass | Validator now recognizes the canonical documents under `docs/` and the active people repository paths. |
-| Functions `npm run check` (`backend/functions`) | 81 tests | **91 tests** (12 files) | Excludes emulator suites |
+| Functions tests (`backend/functions`) | 91 tests (older snapshot) | **101 tests** (15 files) in CI | Separate Firestore emulator suite: 27 tests in 2 files. |
 | Firestore emulator suites | Not run | **22/22 passed** | Run manually under OpenJDK 21; `npm run test:emulator` is not runnable offline |
-| Hosting `npm run check` (`backend/hosting`) | Passed | Passed — 12 tests (3 files) | A CSP assertion was added for A4-001 |
+| Hosting (`backend/hosting`) | Previously passed | **Typecheck, tests and production build passed in CI** | Hosting job succeeded in run 52711567878. |
 | `dart format --output=none --set-exit-if-changed .` (CI "Verify Formatting" step) | Not run at HEAD; one file ([gemini_nano_platform.dart](lib/core/platform/gemini_nano_platform.dart)) was already unformatted, so the CI step would also have failed on the baseline | **Passes** (198 files, 0 changed) after `dart format` was applied to 3 files | Re-run at the end of the transformation |
 | Play debug APK (`assemblePlayDebug`) | Built | Built | Output recorded during the baseline run |
 | Knowledge-base validator (legacy docs) | 29 markdown files, 776 links, 0 errors | n/a | Validated legacy `docs/knowledge`; the files are being consolidated |
@@ -57,11 +57,11 @@ Commands were run from the repository root (Flutter) or the package directory (b
 | Not executed | Consequence |
 |---|---|
 | Device or Android-emulator UI journeys (`integration_test/device_journey_test.dart`, reminders, reboot, exact alarms, contacts, share/WhatsApp/SMS handoff, Nano/AICore) | All native behaviour is compile-checked or fake-backed only [UNKNOWN] on devices |
-| CI-only steps: `flutter build apk --release` (both flavors) and `npm audit --omit=dev --audit-level=high`; functions `npm run check` (typecheck, lint, tests) did pass but `npm run build` was not separately run | Release-build and audit results are unknown |
-| `npm audit` (functions and hosting) | Dependency advisories are unreviewed for this commit; legacy sources recorded 8 moderate runtime advisories (uuid via Firebase Admin 13.x) as of 2026-07-12 |
+| Production deployment and signed AAB | Not run in latest CI | Release APKs for both `play` and `personal` flavors were built as unsigned CI artifacts; no signed AAB or production deployment evidence. |
+| Android device journeys | Not run in latest CI | Real notification/alarm permission behavior, reboot/time-zone handling, contact picker, external-app handoff and Nano/AICore remain device-unverified. |
 | Release APK / AAB build and signing | No signed artefact exists; signing needs `android/key.properties` or CI signing |
 | CSP browser test of the Hosting page (A4-001 fix) | The Google popup-auth CSP change is unproven in a browser |
-| CI run on the exact working-tree commit | Local results are not CI evidence; the aapt2 manifest guard (A4-008) has never run |
+| CI on current audit branch | Pending | The green run cited above is on `main` before this branch's source/test changes. |
 | Live Play Billing, App Check/Play Integrity, Firebase deployment, deployed `verifyPurchase` | Server/purchase behaviour is emulator- and fake-verified only |
 | Real-user database inventory | Data-quality rates (duplicates, malformed phones, leap days) are unknown (§10.1) |
 
